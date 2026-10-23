@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import type { AddonContext } from '@wealthfolio/addon-sdk';
 import { createAnonymizer } from '../dev/anonymize';
-import { detectCloudflare, gql, login, refresh, tokenInfo, type Parsed } from '../ws/client';
+import { detectCloudflare, gqlRaw as gql, loginRaw as login, refreshRaw as refresh, tokenInfo, type Parsed } from '../ws/client';
 import { CLIENT_ID } from '../ws/constants';
 import { FETCH_ACTIVITY_FEED_ITEMS, FETCH_ALL_ACCOUNT_FINANCIALS } from '../ws/queries';
 

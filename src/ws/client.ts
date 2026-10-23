@@ -1,4 +1,5 @@
 import type { AddonContext } from '@wealthfolio/addon-sdk';
+import { ApiChangedError, BlockedError, UnauthenticatedError } from './errors';
 import {
   CLIENT_ID,
   GRAPHQL_URL,
@@ -115,7 +116,7 @@ function tokenGrant(
   }).then(parse);
 }
 
-export function login(
+export function loginRaw(
   ctx: Ctx,
   a: {
     email: string;
@@ -140,7 +141,7 @@ export function login(
   );
 }
 
-export function refresh(ctx: Ctx, refreshToken: string, clientId?: string) {
+export function refreshRaw(ctx: Ctx, refreshToken: string, clientId?: string) {
   return tokenGrant(ctx, { grant_type: 'refresh_token', refresh_token: refreshToken }, clientId);
 }
 
@@ -152,7 +153,7 @@ export function tokenInfo(ctx: Ctx, accessSecretKey: string) {
   }).then(parse);
 }
 
-export function gql(
+export function gqlRaw(
   ctx: Ctx,
   accessSecretKey: string | null,
   operationName: string,
@@ -165,4 +166,148 @@ export function gql(
     body: JSON.stringify({ operationName, query, variables }),
     auth: accessSecretKey ? { type: 'bearer', secretKey: accessSecretKey } : undefined,
   }).then(parse);
+}
+
+// ---- Typed layer used by sync code ----
+
+export type TokenOk = {
+  kind: 'ok';
+  accessToken: string;
+  refreshToken: string;
+  expiresIn: number;
+  rememberClaim?: string;
+};
+export type LoginResult =
+  | TokenOk
+  | { kind: 'otpRequired'; method: string }
+  | { kind: 'otpInvalid' }
+  | { kind: 'deviceApprovalRequired' }
+  | { kind: 'turnstileRequired' }
+  | { kind: 'blocked' }
+  | { kind: 'error'; message: string; status?: number };
+export type RefreshResult = TokenOk | { kind: 'blocked' } | { kind: 'error'; message: string; status?: number };
+
+const header = (h: Record<string, string>, name: string) =>
+  Object.entries(h).find(([k]) => k.toLowerCase() === name)?.[1];
+
+const deviceHeaders = (device: string, extra?: Record<string, string>) => ({
+  'x-ws-device-id': device,
+  'x-ws-session-id': `user_${device}`,
+  ...extra,
+});
+
+// Messages are WS `error_description` or fixed text: never echo request data (password, OTP, tokens).
+function classify(p: Parsed, otpSent: boolean): LoginResult {
+  if (detectCloudflare(p.resp)) return { kind: 'blocked' };
+  const j = p.json;
+  if (p.status === 200 && typeof j?.access_token === 'string' && typeof j?.refresh_token === 'string') {
+    return {
+      kind: 'ok',
+      accessToken: j.access_token,
+      refreshToken: j.refresh_token,
+      expiresIn: Number(j.expires_in),
+      rememberClaim: header(p.resp.headers, 'x-wealthsimple-otp-claim'),
+    };
+  }
+  const err = j?.error;
+  if (err === 'login_challenge_required') return { kind: 'deviceApprovalRequired' };
+  const otp = header(p.resp.headers, 'x-wealthsimple-otp');
+  if (otp?.startsWith('required')) return { kind: 'otpRequired', method: /method=(\w+)/.exec(otp)?.[1] ?? 'unknown' };
+  if (otp?.startsWith('invalid') || (otpSent && err === 'invalid_grant')) return { kind: 'otpInvalid' };
+  if (typeof err === 'string' && err.includes('turnstile')) return { kind: 'turnstileRequired' };
+  return { kind: 'error', status: p.status, message: j?.error_description ?? err ?? `HTTP ${p.status}` };
+}
+
+async function grant(call: () => Promise<Parsed>, otpSent: boolean): Promise<LoginResult> {
+  try {
+    return classify(await call(), otpSent);
+  } catch {
+    return { kind: 'error', message: 'Network request failed' };
+  }
+}
+
+export function login(
+  ctx: Ctx,
+  a: { email: string; password: string; device: string; otp?: string; rememberClaim?: string; clientId?: string },
+): Promise<LoginResult> {
+  return grant(
+    () =>
+      tokenGrant(
+        ctx,
+        { grant_type: 'password', username: a.email, password: a.password, scope: SCOPE, skip_provision: true },
+        a.clientId,
+        a.otp,
+        undefined,
+        a.rememberClaim,
+        deviceHeaders(a.device, { 'x-ws-profile': 'undefined' }),
+      ),
+    !!a.otp,
+  );
+}
+
+export async function refresh(ctx: Ctx, refreshToken: string, device: string, clientId?: string): Promise<RefreshResult> {
+  const r = await grant(
+    () =>
+      tokenGrant(
+        ctx,
+        { grant_type: 'refresh_token', refresh_token: refreshToken },
+        clientId,
+        undefined,
+        undefined,
+        undefined,
+        deviceHeaders(device),
+      ),
+    false,
+  );
+  return r.kind === 'ok' || r.kind === 'blocked' || r.kind === 'error'
+    ? r
+    : { kind: 'error', message: 'Unexpected login challenge on refresh' };
+}
+
+const MIN_GAP_MS = 250;
+const RETRY_STATUSES = [429, 502, 503, 504];
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+let lastCall = 0;
+// Serialises every GraphQL call in the module, across connections.
+let chain: Promise<unknown> = Promise.resolve();
+
+async function gqlOnce(ctx: Ctx, access: string, op: string, query: string, vars: Record<string, unknown>) {
+  for (let attempt = 0; ; attempt++) {
+    const wait = lastCall + MIN_GAP_MS - Date.now();
+    if (wait > 0) await sleep(wait);
+    let p: Parsed;
+    try {
+      p = await gqlRaw(ctx, access, op, query, vars);
+    } finally {
+      lastCall = Date.now();
+    }
+    // Checked before the retry list: a Cloudflare 429/503 must never be retried.
+    if (detectCloudflare(p.resp)) throw new BlockedError();
+    if (RETRY_STATUSES.includes(p.status) && attempt < 3) {
+      const ra = Number(header(p.resp.headers, 'retry-after'));
+      await sleep(Number.isFinite(ra) && ra > 0 ? Math.min(ra, 120) * 1000 : 2000 * 2 ** attempt);
+      continue;
+    }
+    const errors = p.json?.errors;
+    if (Array.isArray(errors) && errors.length) {
+      if (errors.some((e: any) => e?.extensions?.code === 'UNAUTHENTICATED')) throw new UnauthenticatedError();
+      throw new ApiChangedError();
+    }
+    if (p.status === 401) throw new UnauthenticatedError();
+    if (p.status >= 400) throw new Error(`Wealthsimple request failed (HTTP ${p.status})`);
+    if (!p.json?.data) throw new ApiChangedError();
+    return p.json.data;
+  }
+}
+
+export function gql(
+  ctx: Ctx,
+  accessSecretKey: string,
+  operationName: string,
+  query: string,
+  variables: Record<string, unknown>,
+): Promise<any> {
+  const run = chain.then(() => gqlOnce(ctx, accessSecretKey, operationName, query, variables));
+  chain = run.catch(() => undefined);
+  return run;
 }

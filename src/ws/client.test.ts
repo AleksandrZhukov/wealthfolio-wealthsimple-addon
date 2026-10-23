@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { detectCloudflare, gql, login, tokenInfo } from './client';
+import { detectCloudflare, gqlRaw as gql, loginRaw as login, tokenInfo } from './client';
 
 const html = { 'content-type': 'text/html; charset=UTF-8' };
 
