@@ -4,6 +4,12 @@ import type { WsAccount } from '../ws/types';
 import { mapAccount } from './map-account';
 
 type AccountsCtx = { api: Pick<AddonContext['api'], 'accounts' | 'storage' | 'secrets'> };
+// Shape of the fork's spending settings methods; the installed SDK types predate them.
+type SpendingAPI = {
+  isEnabled(): Promise<boolean>;
+  getSettings(): Promise<{ accountIds: string[] }>;
+  updateSettings(u: { accountIds: string[] }): Promise<unknown>;
+};
 export interface SkippedAccount {
   wsAccountId: string;
   reason: string;
@@ -13,6 +19,23 @@ export interface SkippedAccount {
  * Finds or creates the WF account of every WS account in `withRows` and stores the id in the
  * connection's selection. Accounts that cannot be used are pushed to `skipped`.
  */
+/**
+ * Opt newly created cash and card accounts into the spending tracker, when it is on. Needs the
+ * `spending.getSettings`/`updateSettings` host methods (fork patch); hosts without them throw and
+ * the user toggles the accounts by hand, as before.
+ */
+async function optInSpending(ctx: AccountsCtx, accountIds: string[]): Promise<void> {
+  const spending = (ctx.api as { spending?: SpendingAPI }).spending;
+  try {
+    if (!spending || !(await spending.isEnabled())) return;
+    const cur = await spending.getSettings();
+    const next = [...new Set([...cur.accountIds, ...accountIds])];
+    if (next.length !== cur.accountIds.length) await spending.updateSettings({ accountIds: next });
+  } catch {
+    /* unsupported host or denied permission: not fatal */
+  }
+}
+
 export async function ensureWfAccounts(
   ctx: AccountsCtx,
   connection: Connection,
@@ -29,6 +52,8 @@ export async function ensureWfAccounts(
   const ownerOf = (wfId: string) => others.find((o) => o.sel.some((a) => a.wfAccountId === wfId))?.c.name;
 
   const ids = new Map<string, string>();
+
+  const created: string[] = [];
   for (const sel of selected) {
     if (!withRows.has(sel.wsAccountId)) continue;
     const ws = wsAccounts.find((a) => a.id === sel.wsAccountId);
@@ -56,10 +81,12 @@ export async function ensureWfAccounts(
         wf = await ctx.api.accounts.create({ ...final, isDefault: false });
         taken.add(final.name);
         existing.push(wf);
+        if (final.accountType === 'CASH' || final.accountType === 'CREDIT_CARD') created.push(wf.id);
       }
     }
     ids.set(ws.id, wf.id);
   }
+  if (created.length) await optInSpending(ctx, created);
 
   const changed = selected.some((s) => ids.has(s.wsAccountId) && s.wfAccountId !== ids.get(s.wsAccountId));
   if (changed) {

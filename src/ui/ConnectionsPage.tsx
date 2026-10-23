@@ -163,6 +163,10 @@ export default function ConnectionsPage({ ctx, go }: { ctx: UiCtx; go: Go }) {
         <Btn onClick={saveHours}>Save</Btn>
         {latest && <Btn onClick={() => go({ name: 'results', connId: latest.id })}>Last results</Btn>}
       </div>
+      <div style={s.muted}>
+        Host keeps source record ids:{' '}
+        {settings.hostSourceFields === undefined ? 'unknown until the first sync' : settings.hostSourceFields ? 'yes, comments stay clean' : 'no, a [WS …] tag is kept in each comment'}
+      </div>
     </div>
   );
 }

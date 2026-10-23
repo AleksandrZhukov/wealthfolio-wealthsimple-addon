@@ -42,7 +42,7 @@ export async function drive<T>(p: Promise<T>): Promise<T> {
 }
 
 // In-memory stand-ins for the host's accounts / activities / portfolio APIs.
-export function fakeHost(opts: { accounts?: any[]; invalid?: (row: any) => string | undefined } = {}) {
+export function fakeHost(opts: { accounts?: any[]; invalid?: (row: any) => string | undefined; spendingEnabled?: boolean } = {}) {
   const accounts: any[] = [...(opts.accounts ?? [])];
   const stored: any[] = [];
   const links = new Map<string, string>(); // outId -> inId
@@ -52,7 +52,16 @@ export function fakeHost(opts: { accounts?: any[]; invalid?: (row: any) => strin
     const out = links.has(id) ? id : [...links].find(([, i]) => i === id)?.[0];
     return out ? { transferOut: find(out), transferIn: find(links.get(out)!) } : null;
   };
+  const spendingAccountIds: string[] = [];
   const host = {
+    spending: {
+      isEnabled: vi.fn(async () => opts.spendingEnabled ?? true),
+      getSettings: vi.fn(async () => ({ enabled: true, accountIds: [...spendingAccountIds], excludedCategoryIds: [] })),
+      updateSettings: vi.fn(async (u: { accountIds: string[] }) => {
+        spendingAccountIds.splice(0, spendingAccountIds.length, ...u.accountIds);
+        return { enabled: true, accountIds: [...spendingAccountIds], excludedCategoryIds: [] };
+      }),
+    },
     accounts: {
       getAll: vi.fn(async () => accounts),
       create: vi.fn(async (a: any) => {

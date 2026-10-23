@@ -13,7 +13,7 @@ const sel = (id: string, over: Partial<SelectedAccount> = {}): SelectedAccount =
 async function setup(existing: any[]) {
   const f = fakeCtx(() => ({}));
   const h = fakeHost({ accounts: existing });
-  const ctx = { api: { ...f.ctx.api, accounts: h.host.accounts } } as any;
+  const ctx = { api: { ...f.ctx.api, accounts: h.host.accounts, spending: h.host.spending } } as any;
   await f.storage.set('connections', JSON.stringify([A, K]));
   await f.storage.set(`conn.${A.id}.accounts`, JSON.stringify([sel('account-test0001')]));
   return { ...h, ctx, storage: f.storage };
@@ -67,5 +67,26 @@ describe('ensureWfAccounts', () => {
     expect(ids.size).toBe(0);
     expect(skipped).toEqual([{ wsAccountId: 'account-test0003', reason: 'Synced by Partner' }]);
     expect(s.host.accounts.create).not.toHaveBeenCalled();
+  });
+
+  it('opts newly created cash and card accounts into spending, never investment ones', async () => {
+    const s = await setup([]);
+    await ensureWfAccounts(
+      s.ctx,
+      A,
+      [sel('account-test0001'), sel('account-test0002'), sel('account-test0003')],
+      [ws('account-test0001'), ws('account-test0002', { unifiedAccountType: 'CASH' }), ws('account-test0003', { unifiedAccountType: 'CREDIT_CARD' })],
+      all('account-test0001', 'account-test0002', 'account-test0003'),
+    );
+    const ids = (await s.host.spending.getSettings()).accountIds;
+    expect(ids).toHaveLength(2);
+    expect(s.host.spending.updateSettings).toHaveBeenCalledTimes(1);
+  });
+
+  it('a host without spending settings methods is not an error', async () => {
+    const s = await setup([]);
+    s.ctx.api.spending = { isEnabled: async () => true, getSettings: async () => { throw new Error('Unknown addon host API method'); } };
+    const ids = await ensureWfAccounts(s.ctx, A, [sel('account-test0002')], [ws('account-test0002', { unifiedAccountType: 'CASH' })], all('account-test0002'));
+    expect(ids.size).toBe(1);
   });
 });

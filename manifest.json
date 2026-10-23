@@ -72,6 +72,15 @@
       "purpose": "Call the Wealthsimple API (api.production.wealthsimple.com, my.wealthsimple.com only)"
     },
     {
+      "category": "spending",
+      "functions": [
+        "isEnabled",
+        "getSettings",
+        "updateSettings"
+      ],
+      "purpose": "Add newly created Cash and Credit card accounts to the spending tracker when it is enabled"
+    },
+    {
       "category": "ui",
       "functions": [
         "sidebar.addItem",
