@@ -63,6 +63,31 @@ const capKeys = (r: Record<string, number>): Record<string, number> => {
   return out;
 };
 
+/**
+ * Does this host keep `sourceRecordId` on import? `checkImport` echoes the rows it understands, and an
+ * unpatched host's serializer drops the field, so one side-effect-free probe row tells. Needs an
+ * existing account id; with none yet the answer stays unknown and the tag path is used.
+ */
+export async function probeSourceFields(ctx: SyncCtx): Promise<boolean | undefined> {
+  const account = (await ctx.api.accounts.getAll())[0];
+  if (!account) return undefined;
+  const [echo] = await ctx.api.activities.checkImport([
+    {
+      accountId: account.id,
+      activityType: 'DEPOSIT',
+      date: '2000-01-01',
+      symbol: `$CASH-${account.currency}`,
+      currency: account.currency,
+      amount: '1',
+      isValid: true,
+      isDraft: true,
+      sourceSystem: SOURCE_SYSTEM,
+      sourceRecordId: 'probe',
+    },
+  ]);
+  return echo?.sourceRecordId === 'probe';
+}
+
 export function runSync(ctx: SyncCtx, connId: string, opts: RunOpts = {}): Promise<RunReport> {
   return withLock(lockFor(connId), async () => {
     const report: RunReport = {
@@ -116,8 +141,6 @@ async function sync(ctx: SyncCtx, connId: string, opts: RunOpts, report: RunRepo
   const pending = await getPending(ctx, connId);
   const pendingIds = new Set(pending.map((p) => p.canonicalId));
   const settings = await getSettings(ctx);
-  // Until the first import proves the host keeps sourceRecordId, the tag rides in the comment.
-  const tagInComment = settings.hostSourceFields !== true;
   const fromMs = Date.parse(conn.syncFrom);
 
   // Per account: the cursor window, widened to its oldest pending row.
@@ -188,7 +211,6 @@ async function sync(ctx: SyncCtx, connId: string, opts: RunOpts, report: RunRepo
       accountCurrency: currencyOf.get(a.accountId) ?? a.currency ?? 'CAD',
       security: a.securityId ? fetched.securities.get(a.securityId) ?? undefined : undefined,
       splitChildren: fetched.splits.get(a.canonicalId),
-      tagInComment,
     });
     if ('skip' in r) {
       s.skipped[r.reason] = (s.skipped[r.reason] ?? 0) + 1;
@@ -215,6 +237,14 @@ async function sync(ctx: SyncCtx, connId: string, opts: RunOpts, report: RunRepo
   report.skippedAccounts = skippedAccounts;
   const usable = rows.filter((r) => wfIds.has(r.ws.accountId));
   for (const r of usable) r.row.accountId = wfIds.get(r.ws.accountId)!;
+
+  // The probe needs an existing account, so it runs here, after accounts exist. Rows are mapped with
+  // the tag; on a host that keeps sourceRecordId the tag is stripped before import.
+  if (settings.hostSourceFields === undefined) {
+    settings.hostSourceFields = await probeSourceFields(ctx);
+    if (settings.hostSourceFields !== undefined) await setSettings(ctx, settings);
+  }
+  if (settings.hostSourceFields) for (const r of usable) r.row.comment = r.row.comment!.replace(` ${r.tag}`, '');
 
   // ---- dedup by tag ----
   const affected = [...new Set(usable.map((r) => r.row.accountId))];
@@ -250,14 +280,6 @@ async function sync(ctx: SyncCtx, connId: string, opts: RunOpts, report: RunRepo
   for (const bad of res.invalidRows) {
     const t = bad.sourceRecordId ? tagFromSourceRecordId(bad.sourceRecordId) : [...(bad.comment ?? '').matchAll(TAG)].map((m) => `[WS ${m[1]}]`)[0];
     if (t) reasonByTag.set(t, Object.values(bad.errors ?? {}).flat().join('; ') || 'validation failed');
-  }
-  if (settings.hostSourceFields === undefined && fresh.length) {
-    const first = fresh.find((r) => existing.has(r.tag));
-    if (first) {
-      const kept = existing.get(first.tag)!.sourceRecordId != null;
-      await setSettings(ctx, { ...settings, hostSourceFields: kept });
-      if (kept) say('Host keeps sourceRecordId: later imports get clean comments');
-    }
   }
   for (const r of fresh) {
     if (existing.has(r.tag)) {

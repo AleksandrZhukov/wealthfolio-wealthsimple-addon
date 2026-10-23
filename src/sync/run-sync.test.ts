@@ -63,7 +63,7 @@ describe('runSync', () => {
     expect(s.stored).toHaveLength(imported);
     expect(r.accounts.reduce((n, a) => n + a.failedTotal, 0)).toBe(0);
 
-    const idOf = (cid: string) => s.stored.find((a) => a.comment?.endsWith(wsTag(cid))).id;
+    const idOf = (cid: string) => s.stored.find((a) => a.sourceRecordId === cid).id;
     expect(s.activities.linkTransfer).toHaveBeenCalledTimes(1);
     expect(s.activities.linkTransfer).toHaveBeenCalledWith(idOf('activity-test0037'), idOf('activity-test0038'));
     expect(r.transfersLinked).toBe(1);
@@ -86,17 +86,30 @@ describe('runSync', () => {
     expect(tagsOf({ sourceSystem: 'CSV', sourceRecordId: null, comment: `Deposit ${wsTag(id)}` } as any)).toEqual([wsTag(id)]);
   });
 
-  it('learns whether the host keeps sourceRecordId and drops the comment tag afterwards', async () => {
+  it('probes the host once: a host that echoes sourceRecordId gets tag-less comments from the first import', async () => {
     const s = await setup();
     await runSync(s.ctx, C);
     expect((await getSettings(s.ctx)).hostSourceFields).toBe(true);
-    // The fake host stores rows verbatim, so a second connection sync writes tag-less comments.
-    const n = s.stored.length;
-    s.stored.length = 0;
-    await runSync(s.ctx, C, { full: true });
-    expect(s.stored.length).toBe(n);
+    expect(s.stored.length).toBeGreaterThan(0);
     expect(s.stored.every((a) => !/\[WS /.test(a.comment ?? ''))).toBe(true);
     expect(s.stored.every((a) => a.sourceSystem === 'wealthsimple-sync' && a.sourceRecordId)).toBe(true);
+    // The probe row is never imported.
+    expect(s.stored.some((a) => a.sourceRecordId === 'probe')).toBe(false);
+  });
+
+  it('a host that drops sourceRecordId keeps the comment tag and dedup still works', async () => {
+    const s = await setup();
+    const strip = (rows: any[]) => rows.map(({ sourceSystem, sourceRecordId, sourceGroupId, ...r }) => r);
+    s.activities.checkImport.mockImplementation(async (rows: any[]) => strip(rows));
+    const orig = s.activities.import.getMockImplementation()!;
+    s.activities.import.mockImplementation((rows: any[]) => orig(strip(rows)));
+    await runSync(s.ctx, C);
+    expect((await getSettings(s.ctx)).hostSourceFields).toBe(false);
+    expect(s.stored.every((a) => /\[WS [0-9a-z]+(#out|#in)?\]$/.test(a.comment ?? ''))).toBe(true);
+    const n = s.stored.length;
+    const r = await runSync(s.ctx, C);
+    expect(s.stored.length).toBe(n);
+    expect(r.accounts.reduce((a, x) => a + x.imported, 0)).toBe(0);
   });
 
   it('legacy raw-id tags from early builds count as already imported', () => {
@@ -125,7 +138,7 @@ describe('runSync', () => {
 
   it('a checkImport failure goes to pending, holds the cursor and is retried', async () => {
     let bad = true;
-    const s = await setup({ invalid: (row) => (bad && row.comment.endsWith(wsTag('activity-test0006')) ? 'unknown symbol' : undefined) });
+    const s = await setup({ invalid: (row) => (bad && row.sourceRecordId === 'activity-test0006' ? 'unknown symbol' : undefined) });
     const r = await runSync(s.ctx, C);
     const cash = r.accounts.find((a) => a.wsAccountId === 'account-test0001')!;
     expect(cash.failed).toEqual([{ ref: wsTag('activity-test0006'), reason: 'unknown symbol' }]);
