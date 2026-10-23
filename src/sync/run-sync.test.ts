@@ -1,9 +1,10 @@
+import { wsTag } from './map-activity';
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getAccounts, getConnections, getCursor, getPending, getRun, secretKey, type Connection } from '../state';
 import { BlockedError } from '../ws/errors';
 import { fakeCtx, fakeHost, json } from '../ws/test-helpers';
-import { reconcilePending, runSync, syncAll } from './run-sync';
+import { reconcilePending, runSync, syncAll, tagsOf } from './run-sync';
 
 const ws = vi.hoisted(() => ({
   fetchAccounts: vi.fn(),
@@ -62,7 +63,7 @@ describe('runSync', () => {
     expect(s.stored).toHaveLength(imported);
     expect(r.accounts.reduce((n, a) => n + a.failedTotal, 0)).toBe(0);
 
-    const idOf = (cid: string) => s.stored.find((a) => a.comment?.endsWith(`[WS ${cid}]`)).id;
+    const idOf = (cid: string) => s.stored.find((a) => a.comment?.endsWith(wsTag(cid))).id;
     expect(s.activities.linkTransfer).toHaveBeenCalledTimes(1);
     expect(s.activities.linkTransfer).toHaveBeenCalledWith(idOf('activity-test0037'), idOf('activity-test0038'));
     expect(r.transfersLinked).toBe(1);
@@ -76,6 +77,13 @@ describe('runSync', () => {
     expect(s.secrets.m.has(secretKey(C, 'access'))).toBe(false);
     expect(reconcilePending.has(C)).toBe(true);
     expect((await getRun(s.ctx, C))?.accounts).toHaveLength(OPEN.length);
+  });
+
+  it('legacy raw-id tags from early builds count as already imported', () => {
+    const id = 'activity-test0001';
+    expect(tagsOf({ comment: `old row [WS ${id}]` } as any)).toEqual([wsTag(id)]);
+    expect(tagsOf({ comment: `old row [WS ${id}#out]` } as any)).toEqual([wsTag(id, '#out')]);
+    expect(tagsOf({ comment: `new row ${wsTag(id)}` } as any)).toEqual([wsTag(id)]);
   });
 
   it('a second run imports nothing and counts duplicates; a full re-sync duplicates everything', async () => {
@@ -97,10 +105,10 @@ describe('runSync', () => {
 
   it('a checkImport failure goes to pending, holds the cursor and is retried', async () => {
     let bad = true;
-    const s = await setup({ invalid: (row) => (bad && row.comment.endsWith('[WS activity-test0006]') ? 'unknown symbol' : undefined) });
+    const s = await setup({ invalid: (row) => (bad && row.comment.endsWith(wsTag('activity-test0006')) ? 'unknown symbol' : undefined) });
     const r = await runSync(s.ctx, C);
     const cash = r.accounts.find((a) => a.wsAccountId === 'account-test0001')!;
-    expect(cash.failed).toEqual([{ ref: '[WS activity-test0006]', reason: 'unknown symbol' }]);
+    expect(cash.failed).toEqual([{ ref: wsTag('activity-test0006'), reason: 'unknown symbol' }]);
 
     const pending = await getPending(s.ctx, C);
     expect(pending).toHaveLength(1);

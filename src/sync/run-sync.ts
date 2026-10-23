@@ -19,7 +19,7 @@ import { ApiChangedError, BlockedError, NeedsLoginError } from '../ws/errors';
 import { syncAllLock, withSession } from '../ws/session';
 import type { WsAccount, WsActivity, WsSplitChild } from '../ws/types';
 import { ensureWfAccounts, type SkippedAccount } from './accounts';
-import { mapActivity, type MappedRow, type ResolvedSecurity } from './map-activity';
+import { mapActivity, type MappedRow, type ResolvedSecurity, wsTag } from './map-activity';
 import { resolveSecurity } from './securities';
 import { detectPairs } from './transfers';
 
@@ -46,7 +46,13 @@ const lockFor = (id: string) => locks.get(id) ?? (locks.set(id, new AsyncLock())
 const cap = <T,>(xs: T[]) => xs.slice(0, CAP);
 // Messages come from our own errors or the host; keep them short.
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e)).slice(0, 300);
-const tagsOf = (a: ActivityDetails) => [...(a.comment ?? '').matchAll(TAG)].map((m) => `[WS ${m[1]}]`);
+// Rows imported by early builds carry the raw canonical id in the tag; normalise them to the hashed form
+// so they still count as already imported.
+export const tagsOf = (a: ActivityDetails) =>
+  [...(a.comment ?? '').matchAll(TAG)].map((m) => {
+    const [id, sfx] = m[1].split('#');
+    return id.includes('-') ? wsTag(id, sfx ? `#${sfx}` : '') : `[WS ${m[1]}]`;
+  });
 const capKeys = (r: Record<string, number>): Record<string, number> => {
   const keys = Object.keys(r);
   if (keys.length <= CAP) return r;
@@ -179,7 +185,7 @@ async function sync(ctx: SyncCtx, connId: string, opts: RunOpts, report: RunRepo
     });
     if ('skip' in r) {
       s.skipped[r.reason] = (s.skipped[r.reason] ?? 0) + 1;
-      if (r.reason.startsWith('no-symbol:')) failRow(a, `[WS ${a.canonicalId}]`, r.reason);
+      if (r.reason.startsWith('no-symbol:')) failRow(a, wsTag(a.canonicalId), r.reason);
     } else rows.push(...r);
   }
 

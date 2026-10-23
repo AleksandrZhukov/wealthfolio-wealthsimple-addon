@@ -60,6 +60,76 @@ export const MAPPED_TYPES: ReadonlyArray<[string, string]> = [
 ];
 
 const skip = (reason: string): Skip => ({ skip: true, reason });
+
+/**
+ * WS canonical ids run past 80 chars (`card-activity-0000…-VI-00-…`) and Wealthfolio shows the comment
+ * as the transaction name, so the tag carries a 64-bit FNV-1a hash of the id instead. Deterministic,
+ * so dedup by tag still works; 13 base-36 chars give a negligible collision chance at this volume.
+ */
+export function wsTag(canonicalId: string, suffix = ''): string {
+  let h = 0xcbf29ce484222325n;
+  for (const c of new TextEncoder().encode(canonicalId)) h = ((h ^ BigInt(c)) * 0x100000001b3n) & 0xffffffffffffffffn;
+  return `[WS ${h.toString(36)}${suffix}]`;
+}
+
+const LABEL: Record<string, string> = {
+  DIVIDEND: 'Dividend',
+  STOCK_DIVIDEND: 'Stock dividend',
+  NON_RESIDENT_TAX: 'Withholding tax',
+  INTEREST: 'Interest',
+  INTEREST_CHARGE: 'Interest charge',
+  MARGIN_INTEREST: 'Margin interest',
+  FEE: 'Fee',
+  DEPOSIT: 'Deposit',
+  WITHDRAWAL: 'Withdrawal',
+  INTERNAL_TRANSFER: 'Transfer',
+  LEGACY_INTERNAL_TRANSFER: 'Transfer',
+  ASSET_MOVEMENT: 'Asset transfer',
+  FUNDS_CONVERSION: 'Currency conversion',
+  INSTITUTIONAL_TRANSFER_INTENT: 'Institutional transfer',
+  CORPORATE_ACTION: 'Corporate action',
+  CRYPTO_TRANSFER: 'Crypto transfer',
+  REFUND: 'Refund',
+  REIMBURSEMENT: 'Reimbursement',
+  PROMOTION: 'Promotion',
+  REFERRAL: 'Referral bonus',
+  SPEND: 'Purchase',
+  PREPAID_CARD: 'Purchase',
+  P2P_PAYMENT: 'Payment',
+  CREDIT_CARD: 'Card purchase',
+  CREDIT_CARD_PAYMENT: 'Card payment',
+};
+const SUB_LABEL: Record<string, string> = {
+  E_TRANSFER: 'e-Transfer',
+  E_TRANSFER_FUNDING: 'e-Transfer',
+  AFT: 'Bank transfer',
+  EFT: 'Bank transfer',
+  BILL_PAY: 'Bill payment',
+  FPL_INTEREST: 'Lending interest',
+  MANAGEMENT_FEE: 'Management fee',
+  REFUND: 'Card refund',
+  PAYMENT: 'Card payment',
+  SEND: 'Payment sent',
+  SEND_RECEIVED: 'Payment received',
+  INCENTIVE_BONUS: 'Bonus',
+  REFERRAL: 'Referral bonus',
+  CASHBACK: 'Cashback',
+  REWARD: 'Reward',
+  ETF_REBATE: 'ETF rebate',
+  SUBDIVISION: 'Split',
+};
+/** Short, human label from immutable WS fields: counterparty if any, else a readable type name. */
+export function describe(a: WsActivity): string {
+  const who = a.spendMerchant ?? a.eTransferName ?? a.aftOriginatorName ?? a.billPayCompanyName ?? a.institutionName;
+  const sub = a.subType ?? '';
+  const label = SUB_LABEL[sub] ?? LABEL[a.type] ?? `${a.type}${sub ? `/${sub}` : ''}`;
+  if (BUYS.has(a.type)) return `Buy ${a.assetSymbol ?? ''}`.trim();
+  if (SELLS.has(a.type)) return `Sell ${a.assetSymbol ?? ''}`.trim();
+  if (a.type === 'DIVIDEND' || a.type === 'STOCK_DIVIDEND' || a.type === 'NON_RESIDENT_TAX') {
+    return `${label}${a.assetSymbol ? ` ${a.assetSymbol}` : ''}`;
+  }
+  return who ? `${label}: ${who}` : label;
+}
 const has = (s?: string | null): s is string => s != null && s !== '';
 // WS amounts can be signed (PREPAID_CARD/PURCHASE is "-45.00"); direction comes from the type.
 const abs = (s: string) => s.replace(/^[-+]/, '');
@@ -83,12 +153,10 @@ export function mapActivity(a: WsActivity, ctx: MapCtx): MappedRow[] | Skip {
   const sub = a.subType ?? '';
   const currency = a.currency ?? ctx.accountCurrency;
   const date = toWfDate(a.occurredAt);
-  const who =
-    a.spendMerchant ?? a.eTransferName ?? a.aftOriginatorName ?? a.billPayCompanyName ?? a.institutionName;
-  const desc = `${a.type}${sub ? `/${sub}` : ''}${who ? ` ${who}` : ''}`;
+  const desc = describe(a);
 
   const mk = (suffix: string, f: Partial<ActivityImport> & Pick<ActivityImport, 'activityType'>): MappedRow => {
-    const tag = `[WS ${a.canonicalId}${suffix}]`;
+    const tag = wsTag(a.canonicalId, suffix);
     return {
       tag,
       ws: a,

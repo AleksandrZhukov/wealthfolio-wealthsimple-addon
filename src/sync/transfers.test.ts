@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { WsActivity } from '../ws/types';
-import { mapActivity, type MappedRow } from './map-activity';
+import { mapActivity, type MappedRow, wsTag } from './map-activity';
 import { detectPairs } from './transfers';
 
 const ACCOUNTS = new Map([
@@ -126,7 +126,7 @@ describe('detectPairs', () => {
       { wfAccountId: 'wf-1', accountCurrency: 'CAD' },
     ) as MappedRow[];
     const res = detect(r);
-    expect(res.pairs).toEqual([{ outTag: '[WS activity-test0900#out]', inTag: '[WS activity-test0900#in]' }]);
+    expect(res.pairs).toEqual([{ outTag: wsTag('activity-test0900', '#out'), inTag: wsTag('activity-test0900', '#in') }]);
     expect(res.unpaired).toEqual([]);
   });
 

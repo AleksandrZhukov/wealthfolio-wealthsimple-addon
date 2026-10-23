@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import fixture from '../__fixtures__/phase0.json';
 import type { WsActivity, WsSplitChild } from '../ws/types';
-import { MAPPED_TYPES, mapActivity, type MapCtx, type MappedRow, type ResolvedSecurity, type Skip } from './map-activity';
+import { MAPPED_TYPES, mapActivity, type MapCtx, type MappedRow, type ResolvedSecurity, type Skip, wsTag } from './map-activity';
 import { detectPairs } from './transfers';
 
 const SEC: ResolvedSecurity = { symbol: 'VDY', mic: 'XTSE', quoteCcy: 'CAD', kind: 'EQUITY', name: 'Vanguard' };
@@ -82,7 +82,7 @@ describe('mapActivity table', () => {
     const out = rows(mapActivity(input(type, sub), { ...CTX, splitChildren: CHILDREN }));
     expect(out[0].row.activityType).toBe(expType);
     expect(out[0].row.subtype).toBe(expSub);
-    expect(out[0].row.comment).toMatch(/ \[WS activity-test0001(#out)?\]$/);
+    expect(out[0].row.comment!.endsWith(` ${wsTag('activity-test0001')}`) || out[0].row.comment!.endsWith(` ${wsTag('activity-test0001', '#out')}`)).toBe(true);
     expect(out[0].row.accountId).toBe('wf-1');
     expect(out[0].row.date).toBe('2026-10-17');
   });
@@ -189,7 +189,7 @@ describe('mapActivity rules', () => {
         CTX,
       ),
     );
-    expect(out.map((o) => o.tag)).toEqual(['[WS activity-test0001#out]', '[WS activity-test0001#in]']);
+    expect(out.map((o) => o.tag)).toEqual([wsTag('activity-test0001', '#out'), wsTag('activity-test0001', '#in')]);
     expect(out[0].row).toMatchObject({ activityType: 'TRANSFER_OUT', currency: 'CAD', amount: '100.00', fxRate: '0.73', accountId: 'wf-1' });
     expect(out[1].row).toMatchObject({ activityType: 'TRANSFER_IN', currency: 'USD', amount: '73.00', fxRate: '0.73', accountId: 'wf-1' });
     expect(out[0].row.comment).not.toBe(out[1].row.comment);
@@ -208,7 +208,9 @@ describe('mapActivity rules', () => {
 
   it('counterparty name enters the comment', () => {
     const r = rows(mapActivity(act({ type: 'DEPOSIT', subType: 'E_TRANSFER', eTransferName: 'Counterparty 6' }), CTX))[0].row;
-    expect(r.comment).toBe('DEPOSIT/E_TRANSFER Counterparty 6 [WS activity-test0001]');
+    expect(r.comment).toBe(`e-Transfer: Counterparty 6 ${wsTag('activity-test0001')}`);
+    expect(wsTag('activity-test0001')).toMatch(/^\[WS [0-9a-z]{1,13}\]$/);
+    expect(wsTag('a')).not.toBe(wsTag('b'));
   });
 });
 
