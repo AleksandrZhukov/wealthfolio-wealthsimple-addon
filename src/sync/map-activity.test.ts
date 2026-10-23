@@ -209,6 +209,10 @@ describe('mapActivity rules', () => {
   it('counterparty name enters the comment', () => {
     const r = rows(mapActivity(act({ type: 'DEPOSIT', subType: 'E_TRANSFER', eTransferName: 'Counterparty 6' }), CTX))[0].row;
     expect(r.comment).toBe(`e-Transfer: Counterparty 6 ${wsTag('activity-test0001')}`);
+    expect(r.sourceSystem).toBe('wealthsimple-sync');
+    expect(r.sourceRecordId).toBe('activity-test0001');
+    const clean = rows(mapActivity(act({ type: 'DEPOSIT', subType: 'E_TRANSFER', eTransferName: 'Counterparty 6' }), { ...CTX, tagInComment: false }))[0].row;
+    expect(clean.comment).toBe('e-Transfer: Counterparty 6');
     expect(wsTag('activity-test0001')).toMatch(/^\[WS [0-9a-z]{1,13}\]$/);
     expect(wsTag('a')).not.toBe(wsTag('b'));
   });

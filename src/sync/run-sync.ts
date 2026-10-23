@@ -12,14 +12,13 @@ import {
   setRun,
   updateConnection,
   type PendingRow,
-  type RunReport,
-} from '../state';
+  type RunReport, getSettings, setSettings } from '../state';
 import { fetchAccounts, fetchActivities, fetchSplitChildren } from '../ws/api';
 import { ApiChangedError, BlockedError, NeedsLoginError } from '../ws/errors';
 import { syncAllLock, withSession } from '../ws/session';
 import type { WsAccount, WsActivity, WsSplitChild } from '../ws/types';
 import { ensureWfAccounts, type SkippedAccount } from './accounts';
-import { mapActivity, type MappedRow, type ResolvedSecurity, wsTag } from './map-activity';
+import { mapActivity, type MappedRow, type ResolvedSecurity, SOURCE_SYSTEM, tagFromSourceRecordId, wsTag } from './map-activity';
 import { resolveSecurity } from './securities';
 import { detectPairs } from './transfers';
 
@@ -46,13 +45,15 @@ const lockFor = (id: string) => locks.get(id) ?? (locks.set(id, new AsyncLock())
 const cap = <T,>(xs: T[]) => xs.slice(0, CAP);
 // Messages come from our own errors or the host; keep them short.
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e)).slice(0, 300);
-// Rows imported by early builds carry the raw canonical id in the tag; normalise them to the hashed form
-// so they still count as already imported.
-export const tagsOf = (a: ActivityDetails) =>
-  [...(a.comment ?? '').matchAll(TAG)].map((m) => {
+// One dedup key per stored row: from `sourceRecordId` on a patched host, else from the comment tag.
+// Rows imported by early builds carry the raw canonical id in the tag; normalise them to the hashed form.
+export const tagsOf = (a: ActivityDetails) => {
+  if (a.sourceSystem === SOURCE_SYSTEM && a.sourceRecordId) return [tagFromSourceRecordId(a.sourceRecordId)];
+  return [...(a.comment ?? '').matchAll(TAG)].map((m) => {
     const [id, sfx] = m[1].split('#');
     return id.includes('-') ? wsTag(id, sfx ? `#${sfx}` : '') : `[WS ${m[1]}]`;
   });
+};
 const capKeys = (r: Record<string, number>): Record<string, number> => {
   const keys = Object.keys(r);
   if (keys.length <= CAP) return r;
@@ -114,6 +115,9 @@ async function sync(ctx: SyncCtx, connId: string, opts: RunOpts, report: RunRepo
   if (opts.full) for (const a of selected) await deleteCursor(ctx, connId, a.wsAccountId);
   const pending = await getPending(ctx, connId);
   const pendingIds = new Set(pending.map((p) => p.canonicalId));
+  const settings = await getSettings(ctx);
+  // Until the first import proves the host keeps sourceRecordId, the tag rides in the comment.
+  const tagInComment = settings.hostSourceFields !== true;
   const fromMs = Date.parse(conn.syncFrom);
 
   // Per account: the cursor window, widened to its oldest pending row.
@@ -184,6 +188,7 @@ async function sync(ctx: SyncCtx, connId: string, opts: RunOpts, report: RunRepo
       accountCurrency: currencyOf.get(a.accountId) ?? a.currency ?? 'CAD',
       security: a.securityId ? fetched.securities.get(a.securityId) ?? undefined : undefined,
       splitChildren: fetched.splits.get(a.canonicalId),
+      tagInComment,
     });
     if ('skip' in r) {
       s.skipped[r.reason] = (s.skipped[r.reason] ?? 0) + 1;
@@ -192,6 +197,15 @@ async function sync(ctx: SyncCtx, connId: string, opts: RunOpts, report: RunRepo
   }
 
   const { pairs, unpaired } = detectPairs(rows, { accountIdByWs: new Map([...selectedIds].map((id) => [id, id])) });
+  // A shared group id lets a patched host link the pair at import; the link pass below still verifies.
+  const byTag = new Map(rows.map((r) => [r.tag, r]));
+  for (const p of pairs) {
+    const group = `ws:${p.outTag}`;
+    for (const t of [p.outTag, p.inTag]) {
+      const r = byTag.get(t);
+      if (r && !r.row.sourceGroupId) r.row.sourceGroupId = group;
+    }
+  }
 
   // ---- WF accounts ----
   const wsWithRows = new Set(rows.map((r) => r.ws.accountId));
@@ -234,8 +248,16 @@ async function sync(ctx: SyncCtx, connId: string, opts: RunOpts, report: RunRepo
   await load();
   const reasonByTag = new Map<string, string>();
   for (const bad of res.invalidRows) {
-    const t = [...(bad.comment ?? '').matchAll(TAG)][0];
-    if (t) reasonByTag.set(`[WS ${t[1]}]`, Object.values(bad.errors ?? {}).flat().join('; ') || 'validation failed');
+    const t = bad.sourceRecordId ? tagFromSourceRecordId(bad.sourceRecordId) : [...(bad.comment ?? '').matchAll(TAG)].map((m) => `[WS ${m[1]}]`)[0];
+    if (t) reasonByTag.set(t, Object.values(bad.errors ?? {}).flat().join('; ') || 'validation failed');
+  }
+  if (settings.hostSourceFields === undefined && fresh.length) {
+    const first = fresh.find((r) => existing.has(r.tag));
+    if (first) {
+      const kept = existing.get(first.tag)!.sourceRecordId != null;
+      await setSettings(ctx, { ...settings, hostSourceFields: kept });
+      if (kept) say('Host keeps sourceRecordId: later imports get clean comments');
+    }
   }
   for (const r of fresh) {
     if (existing.has(r.tag)) {

@@ -15,6 +15,17 @@ export interface MapCtx {
   accountCurrency: string;
   security?: ResolvedSecurity;
   splitChildren?: WsSplitChild[];
+  /** Append the `[WS …]` tag to the comment. Needed on hosts that drop `sourceRecordId`. Default true. */
+  tagInComment?: boolean;
+}
+
+export const SOURCE_SYSTEM = 'wealthsimple-sync';
+/** `sourceRecordId` for a WS activity: the canonical id plus the `#out`/`#in` leg suffix. */
+export const sourceRecordId = (canonicalId: string, suffix = '') => `${canonicalId}${suffix}`;
+/** Inverse of `sourceRecordId`, as the hashed tag, so both id schemes share one dedup key. */
+export function tagFromSourceRecordId(id: string): string {
+  const i = id.indexOf('#');
+  return i < 0 ? wsTag(id) : wsTag(id.slice(0, i), id.slice(i));
 }
 
 /** `tag` is the full bracketed marker (`[WS <id>]`, `[WS <id>#out]`) that ends `row.comment`. `ws` feeds transfer pairing. */
@@ -157,6 +168,7 @@ export function mapActivity(a: WsActivity, ctx: MapCtx): MappedRow[] | Skip {
 
   const mk = (suffix: string, f: Partial<ActivityImport> & Pick<ActivityImport, 'activityType'>): MappedRow => {
     const tag = wsTag(a.canonicalId, suffix);
+    const text = `${desc}${suffix ? ` ${suffix.slice(1)}` : ''}`;
     return {
       tag,
       ws: a,
@@ -166,7 +178,11 @@ export function mapActivity(a: WsActivity, ctx: MapCtx): MappedRow[] | Skip {
         date,
         isValid: true,
         isDraft: false,
-        comment: `${desc}${suffix ? ` ${suffix.slice(1)}` : ''} ${tag}`,
+        comment: ctx.tagInComment === false ? text : `${text} ${tag}`,
+        sourceSystem: SOURCE_SYSTEM,
+        sourceRecordId: sourceRecordId(a.canonicalId, suffix),
+        // Both legs of a conversion share the group so a patched host links them on import.
+        ...(suffix ? { sourceGroupId: a.canonicalId } : {}),
         ...f,
       },
     };

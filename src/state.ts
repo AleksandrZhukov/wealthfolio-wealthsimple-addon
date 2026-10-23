@@ -69,6 +69,8 @@ export interface RunReport {
 
 export interface Settings {
   syncIntervalHours: number;
+  /** Whether the host persists `sourceRecordId` on import; learned from the first import, undefined until then. */
+  hostSourceFields?: boolean;
 }
 export const DEFAULT_SETTINGS: Settings = { syncIntervalHours: 6 };
 

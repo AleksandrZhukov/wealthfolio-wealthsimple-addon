@@ -1,7 +1,7 @@
 import { wsTag } from './map-activity';
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getAccounts, getConnections, getCursor, getPending, getRun, secretKey, type Connection } from '../state';
+import { getAccounts, getConnections, getCursor, getPending, getRun, getSettings, secretKey, type Connection } from '../state';
 import { BlockedError } from '../ws/errors';
 import { fakeCtx, fakeHost, json } from '../ws/test-helpers';
 import { reconcilePending, runSync, syncAll, tagsOf } from './run-sync';
@@ -77,6 +77,26 @@ describe('runSync', () => {
     expect(s.secrets.m.has(secretKey(C, 'access'))).toBe(false);
     expect(reconcilePending.has(C)).toBe(true);
     expect((await getRun(s.ctx, C))?.accounts).toHaveLength(OPEN.length);
+  });
+
+  it('dedup key comes from sourceRecordId on a patched host, else from the comment tag', () => {
+    const id = 'activity-test0001';
+    expect(tagsOf({ sourceSystem: 'wealthsimple-sync', sourceRecordId: id, comment: 'Deposit: Employer' } as any)).toEqual([wsTag(id)]);
+    expect(tagsOf({ sourceSystem: 'wealthsimple-sync', sourceRecordId: `${id}#in`, comment: 'x' } as any)).toEqual([wsTag(id, '#in')]);
+    expect(tagsOf({ sourceSystem: 'CSV', sourceRecordId: null, comment: `Deposit ${wsTag(id)}` } as any)).toEqual([wsTag(id)]);
+  });
+
+  it('learns whether the host keeps sourceRecordId and drops the comment tag afterwards', async () => {
+    const s = await setup();
+    await runSync(s.ctx, C);
+    expect((await getSettings(s.ctx)).hostSourceFields).toBe(true);
+    // The fake host stores rows verbatim, so a second connection sync writes tag-less comments.
+    const n = s.stored.length;
+    s.stored.length = 0;
+    await runSync(s.ctx, C, { full: true });
+    expect(s.stored.length).toBe(n);
+    expect(s.stored.every((a) => !/\[WS /.test(a.comment ?? ''))).toBe(true);
+    expect(s.stored.every((a) => a.sourceSystem === 'wealthsimple-sync' && a.sourceRecordId)).toBe(true);
   });
 
   it('legacy raw-id tags from early builds count as already imported', () => {
