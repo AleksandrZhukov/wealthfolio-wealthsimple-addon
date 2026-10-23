@@ -1,0 +1,1937 @@
+{
+  "accounts": {
+    "data": {
+      "identity": {
+        "id": "identity-test0001",
+        "accounts": {
+          "pageInfo": {
+            "hasNextPage": false,
+            "endCursor": "cursor-test0001"
+          },
+          "edges": [
+            {
+              "node": {
+                "id": "account-test0001",
+                "status": "open",
+                "unifiedAccountType": "CASH",
+                "type": "ca_cash_msb",
+                "nickname": "Account 1",
+                "currency": "CAD",
+                "supportedCurrencies": [
+                  "CAD"
+                ],
+                "createdAt": "2025-06-06T01:37:40.584500Z",
+                "accountOwnerConfiguration": "INDIVIDUAL",
+                "accountFeatures": [
+                  {
+                    "name": "SPEND"
+                  },
+                  {
+                    "name": "CASH"
+                  },
+                  {
+                    "name": "WALLET"
+                  }
+                ],
+                "accountOwners": [
+                  {
+                    "identityId": "identity-test0001"
+                  }
+                ],
+                "custodianAccounts": [
+                  {
+                    "id": "custodianaccount-test0001",
+                    "branch": "CH",
+                    "status": "open"
+                  },
+                  {
+                    "id": "custodianaccount-test0002",
+                    "branch": "WS",
+                    "status": "open"
+                  }
+                ]
+              }
+            },
+            {
+              "node": {
+                "id": "account-test0002",
+                "status": "closed",
+                "unifiedAccountType": "CASH",
+                "type": "ca_cash_msb",
+                "nickname": null,
+                "currency": "CAD",
+                "supportedCurrencies": [
+                  "CAD"
+                ],
+                "createdAt": "2025-06-06T01:50:31.279610Z",
+                "accountOwnerConfiguration": "INDIVIDUAL",
+                "accountFeatures": [
+                  {
+                    "name": "WALLET"
+                  },
+                  {
+                    "name": "SPEND"
+                  },
+                  {
+                    "name": "CASH"
+                  }
+                ],
+                "accountOwners": [
+                  {
+                    "identityId": "identity-test0001"
+                  }
+                ],
+                "custodianAccounts": [
+                  {
+                    "id": "custodianaccount-test0003",
+                    "branch": "CH",
+                    "status": "closed"
+                  },
+                  {
+                    "id": "custodianaccount-test0004",
+                    "branch": "WS",
+                    "status": "closed"
+                  }
+                ]
+              }
+            },
+            {
+              "node": {
+                "id": "account-test0003",
+                "status": "closed",
+                "unifiedAccountType": "CASH",
+                "type": "ca_cash_msb",
+                "nickname": "Account 1",
+                "currency": "CAD",
+                "supportedCurrencies": [
+                  "CAD"
+                ],
+                "createdAt": "2025-06-06T01:53:47.483781Z",
+                "accountOwnerConfiguration": "INDIVIDUAL",
+                "accountFeatures": [
+                  {
+                    "name": "WALLET"
+                  },
+                  {
+                    "name": "SPEND"
+                  },
+                  {
+                    "name": "CASH"
+                  }
+                ],
+                "accountOwners": [
+                  {
+                    "identityId": "identity-test0001"
+                  }
+                ],
+                "custodianAccounts": [
+                  {
+                    "id": "custodianaccount-test0005",
+                    "branch": "CH",
+                    "status": "closed"
+                  },
+                  {
+                    "id": "custodianaccount-test0006",
+                    "branch": "WS",
+                    "status": "closed"
+                  }
+                ]
+              }
+            },
+            {
+              "node": {
+                "id": "account-test0004",
+                "status": "open",
+                "unifiedAccountType": "HISA_TFSA",
+                "type": "tfsa",
+                "nickname": null,
+                "currency": "CAD",
+                "supportedCurrencies": [
+                  "CAD"
+                ],
+                "createdAt": "2025-06-15T17:40:49.829039Z",
+                "accountOwnerConfiguration": null,
+                "accountFeatures": [
+                  {
+                    "name": "HISA"
+                  }
+                ],
+                "accountOwners": [
+                  {
+                    "identityId": "identity-test0001"
+                  }
+                ],
+                "custodianAccounts": [
+                  {
+                    "id": "custodianaccount-test0007",
+                    "branch": "WS",
+                    "status": "open"
+                  }
+                ]
+              }
+            },
+            {
+              "node": {
+                "id": "account-test0005",
+                "status": "open",
+                "unifiedAccountType": "SELF_DIRECTED_TFSA",
+                "type": "tfsa",
+                "nickname": null,
+                "currency": "CAD",
+                "supportedCurrencies": [
+                  "CAD"
+                ],
+                "createdAt": "2026-01-21T04:32:18.369248Z",
+                "accountOwnerConfiguration": null,
+                "accountFeatures": [
+                  {
+                    "name": "OPTIONS_AUTOSELL"
+                  },
+                  {
+                    "name": "SELF_DIRECTED"
+                  },
+                  {
+                    "name": "MULTI_CURRENCY"
+                  },
+                  {
+                    "name": "FULLY_PAID_LENDING"
+                  }
+                ],
+                "accountOwners": [
+                  {
+                    "identityId": "identity-test0001"
+                  }
+                ],
+                "custodianAccounts": [
+                  {
+                    "id": "custodianaccount-test0008",
+                    "branch": "TR",
+                    "status": "open"
+                  }
+                ]
+              }
+            },
+            {
+              "node": {
+                "id": "account-test0006",
+                "status": "open",
+                "unifiedAccountType": "CREDIT_CARD",
+                "type": "ca_credit_card",
+                "nickname": null,
+                "currency": "CAD",
+                "supportedCurrencies": [
+                  "CAD"
+                ],
+                "createdAt": "2026-03-04T22:16:42.860482Z",
+                "accountOwnerConfiguration": null,
+                "accountFeatures": [
+                  {
+                    "name": "CREDIT"
+                  }
+                ],
+                "accountOwners": [
+                  {
+                    "identityId": "identity-test0001"
+                  }
+                ],
+                "custodianAccounts": [
+                  {
+                    "id": "custodianaccount-test0009",
+                    "branch": "CH",
+                    "status": "open"
+                  }
+                ]
+              }
+            },
+            {
+              "node": {
+                "id": "account-test0007",
+                "status": "closed",
+                "unifiedAccountType": "CASH",
+                "type": "ca_cash_msb",
+                "nickname": null,
+                "currency": "CAD",
+                "supportedCurrencies": [
+                  "CAD"
+                ],
+                "createdAt": "2026-04-14T03:35:23.250748Z",
+                "accountOwnerConfiguration": "MULTI_OWNER",
+                "accountFeatures": [
+                  {
+                    "name": "SPEND"
+                  },
+                  {
+                    "name": "CASH"
+                  },
+                  {
+                    "name": "WALLET"
+                  }
+                ],
+                "accountOwners": [
+                  {
+                    "identityId": "identity-test0001"
+                  }
+                ],
+                "custodianAccounts": [
+                  {
+                    "id": "custodianaccount-test0010",
+                    "branch": "CH",
+                    "status": "closed"
+                  },
+                  {
+                    "id": "custodianaccount-test0011",
+                    "branch": "WS",
+                    "status": "closed"
+                  }
+                ]
+              }
+            },
+            {
+              "node": {
+                "id": "account-test0008",
+                "status": "open",
+                "unifiedAccountType": "CASH",
+                "type": "ca_cash_msb",
+                "nickname": "Account 2",
+                "currency": "CAD",
+                "supportedCurrencies": [
+                  "CAD"
+                ],
+                "createdAt": "2026-04-14T04:23:20.594788Z",
+                "accountOwnerConfiguration": "MULTI_OWNER",
+                "accountFeatures": [
+                  {
+                    "name": "WALLET"
+                  },
+                  {
+                    "name": "SPEND"
+                  },
+                  {
+                    "name": "CASH"
+                  }
+                ],
+                "accountOwners": [
+                  {
+                    "identityId": "identity-test0001"
+                  },
+                  {
+                    "identityId": "identity-test0002"
+                  }
+                ],
+                "custodianAccounts": [
+                  {
+                    "id": "custodianaccount-test0012",
+                    "branch": "WS",
+                    "status": "open"
+                  },
+                  {
+                    "id": "custodianaccount-test0013",
+                    "branch": "CH",
+                    "status": "open"
+                  }
+                ]
+              }
+            },
+            {
+              "node": {
+                "id": "account-test0009",
+                "status": "open",
+                "unifiedAccountType": "SELF_DIRECTED_CRYPTO",
+                "type": "non_registered_crypto",
+                "nickname": null,
+                "currency": "CAD",
+                "supportedCurrencies": [
+                  "CAD"
+                ],
+                "createdAt": "2026-08-31T18:43:46.409317Z",
+                "accountOwnerConfiguration": null,
+                "accountFeatures": [
+                  {
+                    "name": "CRYPTO"
+                  },
+                  {
+                    "name": "MULTI_CURRENCY"
+                  }
+                ],
+                "accountOwners": [
+                  {
+                    "identityId": "identity-test0001"
+                  }
+                ],
+                "custodianAccounts": [
+                  {
+                    "id": "custodianaccount-test0014",
+                    "branch": "TR",
+                    "status": "open"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "activities": {
+    "data": {
+      "activityFeedItems": {
+        "pageInfo": {
+          "hasNextPage": true,
+          "endCursor": "cursor-test0002"
+        },
+        "edges": [
+          {
+            "node": {
+              "canonicalId": "activity-test0001",
+              "accountId": "account-test0006",
+              "type": "CREDIT_CARD",
+              "subType": "PURCHASE",
+              "status": "authorized",
+              "unifiedStatus": "PENDING",
+              "occurredAt": "2026-10-22T23:18:27.000000+00:00",
+              "amount": "9.77",
+              "amountSign": "negative",
+              "currency": "CAD",
+              "assetSymbol": null,
+              "assetQuantity": null,
+              "securityId": null,
+              "fees": null,
+              "fxRate": null,
+              "counterPartyCurrency": null,
+              "counterPartyCurrencyAmount": null,
+              "opposingAccountId": null,
+              "groupId": null,
+              "externalCanonicalId": "external-test0001",
+              "withholdingTaxAmount": null,
+              "spendMerchant": "Counterparty 1",
+              "eTransferName": null,
+              "aftOriginatorName": null,
+              "billPayCompanyName": null,
+              "institutionName": null,
+              "contractType": null
+            }
+          },
+          {
+            "node": {
+              "canonicalId": "activity-test0002",
+              "accountId": "account-test0006",
+              "type": "CREDIT_CARD",
+              "subType": "PURCHASE",
+              "status": "settled",
+              "unifiedStatus": "COMPLETED",
+              "occurredAt": "2026-10-21T23:33:04.000000+00:00",
+              "amount": "5.20",
+              "amountSign": "negative",
+              "currency": "CAD",
+              "assetSymbol": null,
+              "assetQuantity": null,
+              "securityId": null,
+              "fees": null,
+              "fxRate": null,
+              "counterPartyCurrency": null,
+              "counterPartyCurrencyAmount": null,
+              "opposingAccountId": null,
+              "groupId": null,
+              "externalCanonicalId": "external-test0002",
+              "withholdingTaxAmount": null,
+              "spendMerchant": "Counterparty 2",
+              "eTransferName": null,
+              "aftOriginatorName": null,
+              "billPayCompanyName": null,
+              "institutionName": null,
+              "contractType": null
+            }
+          },
+          {
+            "node": {
+              "canonicalId": "activity-test0003",
+              "accountId": "account-test0006",
+              "type": "CREDIT_CARD",
+              "subType": "PURCHASE",
+              "status": "authorized",
+              "unifiedStatus": "PENDING",
+              "occurredAt": "2026-10-21T22:37:02.000000+00:00",
+              "amount": "29.49",
+              "amountSign": "negative",
+              "currency": "CAD",
+              "assetSymbol": null,
+              "assetQuantity": null,
+              "securityId": null,
+              "fees": null,
+              "fxRate": null,
+              "counterPartyCurrency": null,
+              "counterPartyCurrencyAmount": null,
+              "opposingAccountId": null,
+              "groupId": null,
+              "externalCanonicalId": "external-test0003",
+              "withholdingTaxAmount": null,
+              "spendMerchant": "Counterparty 3",
+              "eTransferName": null,
+              "aftOriginatorName": null,
+              "billPayCompanyName": null,
+              "institutionName": null,
+              "contractType": null
+            }
+          },
+          {
+            "node": {
+              "canonicalId": "activity-test0004",
+              "accountId": "account-test0001",
+              "type": "WITHDRAWAL",
+              "subType": "AFT",
+              "status": "completed",
+              "unifiedStatus": "COMPLETED",
+              "occurredAt": "2026-10-21T02:33:24.175000+00:00",
+              "amount": "20.35",
+              "amountSign": "negative",
+              "currency": "CAD",
+              "assetSymbol": null,
+              "assetQuantity": null,
+              "securityId": null,
+              "fees": null,
+              "fxRate": null,
+              "counterPartyCurrency": null,
+              "counterPartyCurrencyAmount": null,
+              "opposingAccountId": null,
+              "groupId": null,
+              "externalCanonicalId": "external-test0004",
+              "withholdingTaxAmount": null,
+              "spendMerchant": null,
+              "eTransferName": null,
+              "aftOriginatorName": "Counterparty 4",
+              "billPayCompanyName": null,
+              "institutionName": null,
+              "contractType": null
+            }
+          },
+          {
+            "node": {
+              "canonicalId": "activity-test0005",
+              "accountId": "account-test0006",
+              "type": "CREDIT_CARD",
+              "subType": "PURCHASE",
+              "status": "settled",
+              "unifiedStatus": "COMPLETED",
+              "occurredAt": "2026-10-19T22:39:26.000000+00:00",
+              "amount": "48.09",
+              "amountSign": "negative",
+              "currency": "CAD",
+              "assetSymbol": null,
+              "assetQuantity": null,
+              "securityId": null,
+              "fees": null,
+              "fxRate": null,
+              "counterPartyCurrency": null,
+              "counterPartyCurrencyAmount": null,
+              "opposingAccountId": null,
+              "groupId": null,
+              "externalCanonicalId": "external-test0005",
+              "withholdingTaxAmount": null,
+              "spendMerchant": "Counterparty 5",
+              "eTransferName": null,
+              "aftOriginatorName": null,
+              "billPayCompanyName": null,
+              "institutionName": null,
+              "contractType": null
+            }
+          },
+          {
+            "node": {
+              "canonicalId": "activity-test0006",
+              "accountId": "account-test0001",
+              "type": "DEPOSIT",
+              "subType": "E_TRANSFER",
+              "status": "completed",
+              "unifiedStatus": "COMPLETED",
+              "occurredAt": "2026-10-17T03:11:36.000000+00:00",
+              "amount": "6.61",
+              "amountSign": "positive",
+              "currency": "CAD",
+              "assetSymbol": null,
+              "assetQuantity": null,
+              "securityId": null,
+              "fees": null,
+              "fxRate": null,
+              "counterPartyCurrency": null,
+              "counterPartyCurrencyAmount": null,
+              "opposingAccountId": null,
+              "groupId": null,
+              "externalCanonicalId": "external-test0006",
+              "withholdingTaxAmount": null,
+              "spendMerchant": null,
+              "eTransferName": "Counterparty 6",
+              "aftOriginatorName": null,
+              "billPayCompanyName": null,
+              "institutionName": null,
+              "contractType": null
+            }
+          },
+          {
+            "node": {
+              "canonicalId": "activity-test0007",
+              "accountId": "account-test0006",
+              "type": "CREDIT_CARD",
+              "subType": "PURCHASE",
+              "status": "settled",
+              "unifiedStatus": "COMPLETED",
+              "occurredAt": "2026-10-17T00:54:45.000000+00:00",
+              "amount": "20.70",
+              "amountSign": "negative",
+              "currency": "CAD",
+              "assetSymbol": null,
+              "assetQuantity": null,
+              "securityId": null,
+              "fees": null,
+              "fxRate": null,
+              "counterPartyCurrency": null,
+              "counterPartyCurrencyAmount": null,
+              "opposingAccountId": null,
+              "groupId": null,
+              "externalCanonicalId": "external-test0007",
+              "withholdingTaxAmount": null,
+              "spendMerchant": "Counterparty 7",
+              "eTransferName": null,
+              "aftOriginatorName": null,
+              "billPayCompanyName": null,
+              "institutionName": null,
+              "contractType": null
+            }
+          },
+          {
+            "node": {
+              "canonicalId": "activity-test0008",
+              "accountId": "account-test0006",
+              "type": "CREDIT_CARD",
+              "subType": "PURCHASE",
+              "status": "settled",
+              "unifiedStatus": "COMPLETED",
+              "occurredAt": "2026-10-16T23:30:39.000000+00:00",
+              "amount": "19.72",
+              "amountSign": "negative",
+              "currency": "CAD",
+              "assetSymbol": null,
+              "assetQuantity": null,
+              "securityId": null,
+              "fees": null,
+              "fxRate": null,
+              "counterPartyCurrency": null,
+              "counterPartyCurrencyAmount": null,
+              "opposingAccountId": null,
+              "groupId": null,
+              "externalCanonicalId": "external-test0008",
+              "withholdingTaxAmount": null,
+              "spendMerchant": "Counterparty 7",
+              "eTransferName": null,
+              "aftOriginatorName": null,
+              "billPayCompanyName": null,
+              "institutionName": null,
+              "contractType": null
+            }
+          },
+          {
+            "node": {
+              "canonicalId": "activity-test0009",
+              "accountId": "account-test0005",
+              "type": "DIVIDEND",
+              "subType": "CASH_DIVIDEND",
+              "status": "pending",
+              "unifiedStatus": "PENDING",
+              "occurredAt": "2026-10-16T04:00:00.000000+00:00",
+              "amount": null,
+              "amountSign": null,
+              "currency": "CAD",
+              "assetSymbol": "VDY",
+              "assetQuantity": "332",
+              "securityId": "security-test0001",
+              "fees": null,
+              "fxRate": null,
+              "counterPartyCurrency": null,
+              "counterPartyCurrencyAmount": null,
+              "opposingAccountId": null,
+              "groupId": null,
+              "externalCanonicalId": "external-test0009",
+              "withholdingTaxAmount": null,
+              "spendMerchant": null,
+              "eTransferName": null,
+              "aftOriginatorName": null,
+              "billPayCompanyName": null,
+              "institutionName": null,
+              "contractType": null
+            }
+          },
+          {
+            "node": {
+              "canonicalId": "activity-test0010",
+              "accountId": "account-test0001",
+              "type": "DEPOSIT",
+              "subType": "AFT",
+              "status": "completed",
+              "unifiedStatus": "COMPLETED",
+              "occurredAt": "2026-10-15T21:12:19.809000+00:00",
+              "amount": "5067.71",
+              "amountSign": "positive",
+              "currency": "CAD",
+              "assetSymbol": null,
+              "assetQuantity": null,
+              "securityId": null,
+              "fees": null,
+              "fxRate": null,
+              "counterPartyCurrency": null,
+              "counterPartyCurrencyAmount": null,
+              "opposingAccountId": null,
+              "groupId": null,
+              "externalCanonicalId": "external-test0010",
+              "withholdingTaxAmount": null,
+              "spendMerchant": null,
+              "eTransferName": null,
+              "aftOriginatorName": "Counterparty 8",
+              "billPayCompanyName": null,
+              "institutionName": null,
+              "contractType": null
+            }
+          },
+          {
+            "node": {
+              "canonicalId": "activity-test0011",
+              "accountId": "account-test0005",
+              "type": "INTEREST",
+              "subType": "FPL_INTEREST",
+              "status": null,
+              "unifiedStatus": "COMPLETED",
+              "occurredAt": "2026-10-14T17:05:40.743000+00:00",
+              "amount": "0.01",
+              "amountSign": "positive",
+              "currency": "CAD",
+              "assetSymbol": "CAD",
+              "assetQuantity": null,
+              "securityId": "security-test0002",
+              "fees": null,
+              "fxRate": null,
+              "counterPartyCurrency": null,
+              "counterPartyCurrencyAmount": null,
+              "opposingAccountId": null,
+              "groupId": null,
+              "externalCanonicalId": "activity-test0011",
+              "withholdingTaxAmount": null,
+              "spendMerchant": null,
+              "eTransferName": null,
+              "aftOriginatorName": null,
+              "billPayCompanyName": null,
+              "institutionName": null,
+              "contractType": null
+            }
+          },
+          {
+            "node": {
+              "canonicalId": "activity-test0012",
+              "accountId": "account-test0001",
+              "type": "WITHDRAWAL",
+              "subType": "AFT",
+              "status": "completed",
+              "unifiedStatus": "COMPLETED",
+              "occurredAt": "2026-10-14T02:37:20.900000+00:00",
+              "amount": "3626.30",
+              "amountSign": "negative",
+              "currency": "CAD",
+              "assetSymbol": null,
+              "assetQuantity": null,
+              "securityId": null,
+              "fees": null,
+              "fxRate": null,
+              "counterPartyCurrency": null,
+              "counterPartyCurrencyAmount": null,
+              "opposingAccountId": null,
+              "groupId": null,
+              "externalCanonicalId": "external-test0011",
+              "withholdingTaxAmount": null,
+              "spendMerchant": null,
+              "eTransferName": null,
+              "aftOriginatorName": "Counterparty 9",
+              "billPayCompanyName": null,
+              "institutionName": null,
+              "contractType": null
+            }
+          },
+          {
+            "node": {
+              "canonicalId": "activity-test0013",
+              "accountId": "account-test0006",
+              "type": "CREDIT_CARD",
+              "subType": "PURCHASE",
+              "status": "settled",
+              "unifiedStatus": "COMPLETED",
+              "occurredAt": "2026-10-11T00:51:08.000000+00:00",
+              "amount": "9.70",
+              "amountSign": "negative",
+              "currency": "CAD",
+              "assetSymbol": null,
+              "assetQuantity": null,
+              "securityId": null,
+              "fees": null,
+              "fxRate": null,
+              "counterPartyCurrency": null,
+              "counterPartyCurrencyAmount": null,
+              "opposingAccountId": null,
+              "groupId": null,
+              "externalCanonicalId": "external-test0012",
+              "withholdingTaxAmount": null,
+              "spendMerchant": "Counterparty 10",
+              "eTransferName": null,
+              "aftOriginatorName": null,
+              "billPayCompanyName": null,
+              "institutionName": null,
+              "contractType": null
+            }
+          },
+          {
+            "node": {
+              "canonicalId": "activity-test0014",
+              "accountId": "account-test0006",
+              "type": "CREDIT_CARD",
+              "subType": "PURCHASE",
+              "status": "settled",
+              "unifiedStatus": "COMPLETED",
+              "occurredAt": "2026-10-10T22:09:43.000000+00:00",
+              "amount": "148.81",
+              "amountSign": "negative",
+              "currency": "CAD",
+              "assetSymbol": null,
+              "assetQuantity": null,
+              "securityId": null,
+              "fees": null,
+              "fxRate": null,
+              "counterPartyCurrency": null,
+              "counterPartyCurrencyAmount": null,
+              "opposingAccountId": null,
+              "groupId": null,
+              "externalCanonicalId": "external-test0013",
+              "withholdingTaxAmount": null,
+              "spendMerchant": "Counterparty 11",
+              "eTransferName": null,
+              "aftOriginatorName": null,
+              "billPayCompanyName": null,
+              "institutionName": null,
+              "contractType": null
+            }
+          },
+          {
+            "node": {
+              "canonicalId": "activity-test0015",
+              "accountId": "account-test0006",
+              "type": "CREDIT_CARD",
+              "subType": "PURCHASE",
+              "status": "settled",
+              "unifiedStatus": "COMPLETED",
+              "occurredAt": "2026-10-10T20:29:42.000000+00:00",
+              "amount": "56.58",
+              "amountSign": "negative",
+              "currency": "CAD",
+              "assetSymbol": null,
+              "assetQuantity": null,
+              "securityId": null,
+              "fees": null,
+              "fxRate": null,
+              "counterPartyCurrency": null,
+              "counterPartyCurrencyAmount": null,
+              "opposingAccountId": null,
+              "groupId": null,
+              "externalCanonicalId": "external-test0014",
+              "withholdingTaxAmount": null,
+              "spendMerchant": "Counterparty 12",
+              "eTransferName": null,
+              "aftOriginatorName": null,
+              "billPayCompanyName": null,
+              "institutionName": null,
+              "contractType": null
+            }
+          },
+          {
+            "node": {
+              "canonicalId": "activity-test0016",
+              "accountId": "account-test0006",
+              "type": "CREDIT_CARD",
+              "subType": "PURCHASE",
+              "status": "settled",
+              "unifiedStatus": "COMPLETED",
+              "occurredAt": "2026-10-09T01:27:15.000000+00:00",
+              "amount": "19.83",
+              "amountSign": "negative",
+              "currency": "CAD",
+              "assetSymbol": null,
+              "assetQuantity": null,
+              "securityId": null,
+              "fees": null,
+              "fxRate": null,
+              "counterPartyCurrency": null,
+              "counterPartyCurrencyAmount": null,
+              "opposingAccountId": null,
+              "groupId": null,
+              "externalCanonicalId": "external-test0015",
+              "withholdingTaxAmount": null,
+              "spendMerchant": "Counterparty 13",
+              "eTransferName": null,
+              "aftOriginatorName": null,
+              "billPayCompanyName": null,
+              "institutionName": null,
+              "contractType": null
+            }
+          },
+          {
+            "node": {
+              "canonicalId": "activity-test0017",
+              "accountId": "account-test0005",
+              "type": "DIVIDEND",
+              "subType": "CASH_DIVIDEND",
+              "status": "completed",
+              "unifiedStatus": "COMPLETED",
+              "occurredAt": "2026-10-06T17:07:26.920000+00:00",
+              "amount": "22.00",
+              "amountSign": "positive",
+              "currency": "CAD",
+              "assetSymbol": "VFV",
+              "assetQuantity": "19",
+              "securityId": "security-test0003",
+              "fees": null,
+              "fxRate": null,
+              "counterPartyCurrency": null,
+              "counterPartyCurrencyAmount": null,
+              "opposingAccountId": null,
+              "groupId": null,
+              "externalCanonicalId": "external-test0016",
+              "withholdingTaxAmount": null,
+              "spendMerchant": null,
+              "eTransferName": null,
+              "aftOriginatorName": null,
+              "billPayCompanyName": null,
+              "institutionName": null,
+              "contractType": null
+            }
+          },
+          {
+            "node": {
+              "canonicalId": "activity-test0018",
+              "accountId": "account-test0006",
+              "type": "CREDIT_CARD",
+              "subType": "PURCHASE",
+              "status": "settled",
+              "unifiedStatus": "COMPLETED",
+              "occurredAt": "2026-10-05T15:38:40.000000+00:00",
+              "amount": "110.51",
+              "amountSign": "negative",
+              "currency": "CAD",
+              "assetSymbol": null,
+              "assetQuantity": null,
+              "securityId": null,
+              "fees": null,
+              "fxRate": null,
+              "counterPartyCurrency": null,
+              "counterPartyCurrencyAmount": null,
+              "opposingAccountId": null,
+              "groupId": null,
+              "externalCanonicalId": "external-test0017",
+              "withholdingTaxAmount": null,
+              "spendMerchant": "Counterparty 14",
+              "eTransferName": null,
+              "aftOriginatorName": null,
+              "billPayCompanyName": null,
+              "institutionName": null,
+              "contractType": null
+            }
+          },
+          {
+            "node": {
+              "canonicalId": "activity-test0019",
+              "accountId": "account-test0006",
+              "type": "CREDIT_CARD",
+              "subType": "PURCHASE",
+              "status": "settled",
+              "unifiedStatus": "COMPLETED",
+              "occurredAt": "2026-10-04T01:57:15.000000+00:00",
+              "amount": "5.53",
+              "amountSign": "negative",
+              "currency": "CAD",
+              "assetSymbol": null,
+              "assetQuantity": null,
+              "securityId": null,
+              "fees": null,
+              "fxRate": null,
+              "counterPartyCurrency": null,
+              "counterPartyCurrencyAmount": null,
+              "opposingAccountId": null,
+              "groupId": null,
+              "externalCanonicalId": "external-test0018",
+              "withholdingTaxAmount": null,
+              "spendMerchant": "Counterparty 15",
+              "eTransferName": null,
+              "aftOriginatorName": null,
+              "billPayCompanyName": null,
+              "institutionName": null,
+              "contractType": null
+            }
+          },
+          {
+            "node": {
+              "canonicalId": "activity-test0020",
+              "accountId": "account-test0006",
+              "type": "CREDIT_CARD",
+              "subType": "PURCHASE",
+              "status": "settled",
+              "unifiedStatus": "COMPLETED",
+              "occurredAt": "2026-10-04T01:46:23.000000+00:00",
+              "amount": "8.93",
+              "amountSign": "negative",
+              "currency": "CAD",
+              "assetSymbol": null,
+              "assetQuantity": null,
+              "securityId": null,
+              "fees": null,
+              "fxRate": null,
+              "counterPartyCurrency": null,
+              "counterPartyCurrencyAmount": null,
+              "opposingAccountId": null,
+              "groupId": null,
+              "externalCanonicalId": "external-test0019",
+              "withholdingTaxAmount": null,
+              "spendMerchant": "Counterparty 16",
+              "eTransferName": null,
+              "aftOriginatorName": null,
+              "billPayCompanyName": null,
+              "institutionName": null,
+              "contractType": null
+            }
+          },
+          {
+            "node": {
+              "canonicalId": "activity-test0021",
+              "accountId": "account-test0001",
+              "type": "DEPOSIT",
+              "subType": "E_TRANSFER",
+              "status": "completed",
+              "unifiedStatus": "COMPLETED",
+              "occurredAt": "2026-10-03T20:31:41.000000+00:00",
+              "amount": "30.15",
+              "amountSign": "positive",
+              "currency": "CAD",
+              "assetSymbol": null,
+              "assetQuantity": null,
+              "securityId": null,
+              "fees": null,
+              "fxRate": null,
+              "counterPartyCurrency": null,
+              "counterPartyCurrencyAmount": null,
+              "opposingAccountId": null,
+              "groupId": null,
+              "externalCanonicalId": "external-test0020",
+              "withholdingTaxAmount": null,
+              "spendMerchant": null,
+              "eTransferName": "Counterparty 17",
+              "aftOriginatorName": null,
+              "billPayCompanyName": null,
+              "institutionName": null,
+              "contractType": null
+            }
+          },
+          {
+            "node": {
+              "canonicalId": "activity-test0022",
+              "accountId": "account-test0001",
+              "type": "DEPOSIT",
+              "subType": "E_TRANSFER",
+              "status": "completed",
+              "unifiedStatus": "COMPLETED",
+              "occurredAt": "2026-10-03T19:49:17.000000+00:00",
+              "amount": "58.43",
+              "amountSign": "positive",
+              "currency": "CAD",
+              "assetSymbol": null,
+              "assetQuantity": null,
+              "securityId": null,
+              "fees": null,
+              "fxRate": null,
+              "counterPartyCurrency": null,
+              "counterPartyCurrencyAmount": null,
+              "opposingAccountId": null,
+              "groupId": null,
+              "externalCanonicalId": "external-test0021",
+              "withholdingTaxAmount": null,
+              "spendMerchant": null,
+              "eTransferName": "Counterparty 18",
+              "aftOriginatorName": null,
+              "billPayCompanyName": null,
+              "institutionName": null,
+              "contractType": null
+            }
+          },
+          {
+            "node": {
+              "canonicalId": "activity-test0023",
+              "accountId": "account-test0001",
+              "type": "WITHDRAWAL",
+              "subType": "AFT",
+              "status": "completed",
+              "unifiedStatus": "COMPLETED",
+              "occurredAt": "2026-10-02T02:48:21.154000+00:00",
+              "amount": "324.22",
+              "amountSign": "negative",
+              "currency": "CAD",
+              "assetSymbol": null,
+              "assetQuantity": null,
+              "securityId": null,
+              "fees": null,
+              "fxRate": null,
+              "counterPartyCurrency": null,
+              "counterPartyCurrencyAmount": null,
+              "opposingAccountId": null,
+              "groupId": null,
+              "externalCanonicalId": "external-test0022",
+              "withholdingTaxAmount": null,
+              "spendMerchant": null,
+              "eTransferName": null,
+              "aftOriginatorName": "Counterparty 19",
+              "billPayCompanyName": null,
+              "institutionName": null,
+              "contractType": null
+            }
+          },
+          {
+            "node": {
+              "canonicalId": "activity-test0024",
+              "accountId": "account-test0001",
+              "type": "DEPOSIT",
+              "subType": "E_TRANSFER",
+              "status": "completed",
+              "unifiedStatus": "COMPLETED",
+              "occurredAt": "2026-10-02T02:47:05.000000+00:00",
+              "amount": "77.85",
+              "amountSign": "positive",
+              "currency": "CAD",
+              "assetSymbol": null,
+              "assetQuantity": null,
+              "securityId": null,
+              "fees": null,
+              "fxRate": null,
+              "counterPartyCurrency": null,
+              "counterPartyCurrencyAmount": null,
+              "opposingAccountId": null,
+              "groupId": null,
+              "externalCanonicalId": "external-test0023",
+              "withholdingTaxAmount": null,
+              "spendMerchant": null,
+              "eTransferName": "Counterparty 20",
+              "aftOriginatorName": null,
+              "billPayCompanyName": null,
+              "institutionName": null,
+              "contractType": null
+            }
+          },
+          {
+            "node": {
+              "canonicalId": "activity-test0025",
+              "accountId": "account-test0001",
+              "type": "PROMOTION",
+              "subType": "INCENTIVE_BONUS",
+              "status": null,
+              "unifiedStatus": "COMPLETED",
+              "occurredAt": "2026-10-02T00:28:04.313000+00:00",
+              "amount": "1.40",
+              "amountSign": "positive",
+              "currency": "CAD",
+              "assetSymbol": null,
+              "assetQuantity": null,
+              "securityId": null,
+              "fees": null,
+              "fxRate": null,
+              "counterPartyCurrency": null,
+              "counterPartyCurrencyAmount": null,
+              "opposingAccountId": null,
+              "groupId": null,
+              "externalCanonicalId": "external-test0024",
+              "withholdingTaxAmount": null,
+              "spendMerchant": null,
+              "eTransferName": null,
+              "aftOriginatorName": null,
+              "billPayCompanyName": null,
+              "institutionName": null,
+              "contractType": null
+            }
+          },
+          {
+            "node": {
+              "canonicalId": "activity-test0026",
+              "accountId": "account-test0008",
+              "type": "INTEREST",
+              "subType": null,
+              "status": "completed",
+              "unifiedStatus": "COMPLETED",
+              "occurredAt": "2026-10-01T04:00:00.000000+00:00",
+              "amount": "0.81",
+              "amountSign": "positive",
+              "currency": "CAD",
+              "assetSymbol": null,
+              "assetQuantity": null,
+              "securityId": null,
+              "fees": null,
+              "fxRate": null,
+              "counterPartyCurrency": null,
+              "counterPartyCurrencyAmount": null,
+              "opposingAccountId": null,
+              "groupId": null,
+              "externalCanonicalId": "external-test0025",
+              "withholdingTaxAmount": null,
+              "spendMerchant": null,
+              "eTransferName": null,
+              "aftOriginatorName": null,
+              "billPayCompanyName": null,
+              "institutionName": null,
+              "contractType": null
+            }
+          },
+          {
+            "node": {
+              "canonicalId": "activity-test0027",
+              "accountId": "account-test0001",
+              "type": "INTEREST",
+              "subType": null,
+              "status": "completed",
+              "unifiedStatus": "COMPLETED",
+              "occurredAt": "2026-10-01T04:00:00.000000+00:00",
+              "amount": "34.98",
+              "amountSign": "positive",
+              "currency": "CAD",
+              "assetSymbol": null,
+              "assetQuantity": null,
+              "securityId": null,
+              "fees": null,
+              "fxRate": null,
+              "counterPartyCurrency": null,
+              "counterPartyCurrencyAmount": null,
+              "opposingAccountId": null,
+              "groupId": null,
+              "externalCanonicalId": "external-test0026",
+              "withholdingTaxAmount": null,
+              "spendMerchant": null,
+              "eTransferName": null,
+              "aftOriginatorName": null,
+              "billPayCompanyName": null,
+              "institutionName": null,
+              "contractType": null
+            }
+          },
+          {
+            "node": {
+              "canonicalId": "activity-test0028",
+              "accountId": "account-test0001",
+              "type": "DEPOSIT",
+              "subType": "E_TRANSFER",
+              "status": "completed",
+              "unifiedStatus": "COMPLETED",
+              "occurredAt": "2026-09-30T22:36:16.000000+00:00",
+              "amount": "33.10",
+              "amountSign": "positive",
+              "currency": "CAD",
+              "assetSymbol": null,
+              "assetQuantity": null,
+              "securityId": null,
+              "fees": null,
+              "fxRate": null,
+              "counterPartyCurrency": null,
+              "counterPartyCurrencyAmount": null,
+              "opposingAccountId": null,
+              "groupId": null,
+              "externalCanonicalId": "external-test0027",
+              "withholdingTaxAmount": null,
+              "spendMerchant": null,
+              "eTransferName": "Counterparty 21",
+              "aftOriginatorName": null,
+              "billPayCompanyName": null,
+              "institutionName": null,
+              "contractType": null
+            }
+          },
+          {
+            "node": {
+              "canonicalId": "activity-test0029",
+              "accountId": "account-test0001",
+              "type": "DEPOSIT",
+              "subType": "AFT",
+              "status": "completed",
+              "unifiedStatus": "COMPLETED",
+              "occurredAt": "2026-09-29T21:10:15.872000+00:00",
+              "amount": "2700.58",
+              "amountSign": "positive",
+              "currency": "CAD",
+              "assetSymbol": null,
+              "assetQuantity": null,
+              "securityId": null,
+              "fees": null,
+              "fxRate": null,
+              "counterPartyCurrency": null,
+              "counterPartyCurrencyAmount": null,
+              "opposingAccountId": null,
+              "groupId": null,
+              "externalCanonicalId": "external-test0028",
+              "withholdingTaxAmount": null,
+              "spendMerchant": null,
+              "eTransferName": null,
+              "aftOriginatorName": "Counterparty 8",
+              "billPayCompanyName": null,
+              "institutionName": null,
+              "contractType": null
+            }
+          },
+          {
+            "node": {
+              "canonicalId": "activity-test0030",
+              "accountId": "account-test0001",
+              "type": "PREPAID_CARD",
+              "subType": "PURCHASE",
+              "status": "settled",
+              "unifiedStatus": "COMPLETED",
+              "occurredAt": "2026-09-29T18:47:28.000000+00:00",
+              "amount": "-67.74",
+              "amountSign": "negative",
+              "currency": "CAD",
+              "assetSymbol": null,
+              "assetQuantity": null,
+              "securityId": null,
+              "fees": null,
+              "fxRate": null,
+              "counterPartyCurrency": null,
+              "counterPartyCurrencyAmount": null,
+              "opposingAccountId": null,
+              "groupId": null,
+              "externalCanonicalId": "external-test0029",
+              "withholdingTaxAmount": null,
+              "spendMerchant": "Counterparty 22",
+              "eTransferName": null,
+              "aftOriginatorName": null,
+              "billPayCompanyName": null,
+              "institutionName": null,
+              "contractType": null
+            }
+          },
+          {
+            "node": {
+              "canonicalId": "activity-test0031",
+              "accountId": "account-test0001",
+              "type": "PREPAID_CARD",
+              "subType": "PURCHASE",
+              "status": "settled",
+              "unifiedStatus": "COMPLETED",
+              "occurredAt": "2026-09-29T18:35:02.000000+00:00",
+              "amount": "-142.07",
+              "amountSign": "negative",
+              "currency": "CAD",
+              "assetSymbol": null,
+              "assetQuantity": null,
+              "securityId": null,
+              "fees": null,
+              "fxRate": null,
+              "counterPartyCurrency": null,
+              "counterPartyCurrencyAmount": null,
+              "opposingAccountId": null,
+              "groupId": null,
+              "externalCanonicalId": "external-test0030",
+              "withholdingTaxAmount": null,
+              "spendMerchant": "Counterparty 22",
+              "eTransferName": null,
+              "aftOriginatorName": null,
+              "billPayCompanyName": null,
+              "institutionName": null,
+              "contractType": null
+            }
+          },
+          {
+            "node": {
+              "canonicalId": "activity-test0032",
+              "accountId": "account-test0006",
+              "type": "CREDIT_CARD",
+              "subType": "PURCHASE",
+              "status": "settled",
+              "unifiedStatus": "COMPLETED",
+              "occurredAt": "2026-09-29T16:50:20.000000+00:00",
+              "amount": "11.88",
+              "amountSign": "negative",
+              "currency": "CAD",
+              "assetSymbol": null,
+              "assetQuantity": null,
+              "securityId": null,
+              "fees": null,
+              "fxRate": null,
+              "counterPartyCurrency": null,
+              "counterPartyCurrencyAmount": null,
+              "opposingAccountId": null,
+              "groupId": null,
+              "externalCanonicalId": "external-test0031",
+              "withholdingTaxAmount": null,
+              "spendMerchant": "Counterparty 23",
+              "eTransferName": null,
+              "aftOriginatorName": null,
+              "billPayCompanyName": null,
+              "institutionName": null,
+              "contractType": null
+            }
+          },
+          {
+            "node": {
+              "canonicalId": "activity-test0033",
+              "accountId": "account-test0006",
+              "type": "CREDIT_CARD",
+              "subType": "PURCHASE",
+              "status": "settled",
+              "unifiedStatus": "COMPLETED",
+              "occurredAt": "2026-09-29T00:59:41.000000+00:00",
+              "amount": "25.87",
+              "amountSign": "negative",
+              "currency": "CAD",
+              "assetSymbol": null,
+              "assetQuantity": null,
+              "securityId": null,
+              "fees": null,
+              "fxRate": null,
+              "counterPartyCurrency": null,
+              "counterPartyCurrencyAmount": null,
+              "opposingAccountId": null,
+              "groupId": null,
+              "externalCanonicalId": "external-test0032",
+              "withholdingTaxAmount": null,
+              "spendMerchant": "Counterparty 24",
+              "eTransferName": null,
+              "aftOriginatorName": null,
+              "billPayCompanyName": null,
+              "institutionName": null,
+              "contractType": null
+            }
+          },
+          {
+            "node": {
+              "canonicalId": "activity-test0034",
+              "accountId": "account-test0006",
+              "type": "CREDIT_CARD",
+              "subType": "PURCHASE",
+              "status": "settled",
+              "unifiedStatus": "COMPLETED",
+              "occurredAt": "2026-09-29T00:11:06.000000+00:00",
+              "amount": "70.21",
+              "amountSign": "negative",
+              "currency": "CAD",
+              "assetSymbol": null,
+              "assetQuantity": null,
+              "securityId": null,
+              "fees": null,
+              "fxRate": null,
+              "counterPartyCurrency": null,
+              "counterPartyCurrencyAmount": null,
+              "opposingAccountId": null,
+              "groupId": null,
+              "externalCanonicalId": "external-test0033",
+              "withholdingTaxAmount": null,
+              "spendMerchant": "Counterparty 25",
+              "eTransferName": null,
+              "aftOriginatorName": null,
+              "billPayCompanyName": null,
+              "institutionName": null,
+              "contractType": null
+            }
+          },
+          {
+            "node": {
+              "canonicalId": "activity-test0035",
+              "accountId": "account-test0006",
+              "type": "CREDIT_CARD",
+              "subType": "PURCHASE",
+              "status": "settled",
+              "unifiedStatus": "COMPLETED",
+              "occurredAt": "2026-09-27T01:54:05.000000+00:00",
+              "amount": "21.50",
+              "amountSign": "negative",
+              "currency": "CAD",
+              "assetSymbol": null,
+              "assetQuantity": null,
+              "securityId": null,
+              "fees": null,
+              "fxRate": null,
+              "counterPartyCurrency": null,
+              "counterPartyCurrencyAmount": null,
+              "opposingAccountId": null,
+              "groupId": null,
+              "externalCanonicalId": "external-test0034",
+              "withholdingTaxAmount": null,
+              "spendMerchant": "Counterparty 26",
+              "eTransferName": null,
+              "aftOriginatorName": null,
+              "billPayCompanyName": null,
+              "institutionName": null,
+              "contractType": null
+            }
+          },
+          {
+            "node": {
+              "canonicalId": "activity-test0036",
+              "accountId": "account-test0001",
+              "type": "DEPOSIT",
+              "subType": "E_TRANSFER",
+              "status": "completed",
+              "unifiedStatus": "COMPLETED",
+              "occurredAt": "2026-09-25T21:28:00.000000+00:00",
+              "amount": "6.56",
+              "amountSign": "positive",
+              "currency": "CAD",
+              "assetSymbol": null,
+              "assetQuantity": null,
+              "securityId": null,
+              "fees": null,
+              "fxRate": null,
+              "counterPartyCurrency": null,
+              "counterPartyCurrencyAmount": null,
+              "opposingAccountId": null,
+              "groupId": null,
+              "externalCanonicalId": "external-test0035",
+              "withholdingTaxAmount": null,
+              "spendMerchant": null,
+              "eTransferName": "Counterparty 27",
+              "aftOriginatorName": null,
+              "billPayCompanyName": null,
+              "institutionName": null,
+              "contractType": null
+            }
+          },
+          {
+            "node": {
+              "canonicalId": "activity-test0037",
+              "accountId": "account-test0001",
+              "type": "CREDIT_CARD_PAYMENT",
+              "subType": null,
+              "status": "completed",
+              "unifiedStatus": "COMPLETED",
+              "occurredAt": "2026-09-25T21:23:12.249000+00:00",
+              "amount": "4469.84",
+              "amountSign": "negative",
+              "currency": "CAD",
+              "assetSymbol": null,
+              "assetQuantity": null,
+              "securityId": null,
+              "fees": null,
+              "fxRate": null,
+              "counterPartyCurrency": null,
+              "counterPartyCurrencyAmount": null,
+              "opposingAccountId": null,
+              "groupId": null,
+              "externalCanonicalId": "external-test0036",
+              "withholdingTaxAmount": null,
+              "spendMerchant": null,
+              "eTransferName": null,
+              "aftOriginatorName": null,
+              "billPayCompanyName": null,
+              "institutionName": null,
+              "contractType": null
+            }
+          },
+          {
+            "node": {
+              "canonicalId": "activity-test0038",
+              "accountId": "account-test0006",
+              "type": "CREDIT_CARD",
+              "subType": "PAYMENT",
+              "status": "settled",
+              "unifiedStatus": "COMPLETED",
+              "occurredAt": "2026-09-25T21:23:12.000000+00:00",
+              "amount": "4469.84",
+              "amountSign": "positive",
+              "currency": "CAD",
+              "assetSymbol": null,
+              "assetQuantity": null,
+              "securityId": null,
+              "fees": null,
+              "fxRate": null,
+              "counterPartyCurrency": null,
+              "counterPartyCurrencyAmount": null,
+              "opposingAccountId": null,
+              "groupId": null,
+              "externalCanonicalId": "external-test0037",
+              "withholdingTaxAmount": null,
+              "spendMerchant": null,
+              "eTransferName": null,
+              "aftOriginatorName": null,
+              "billPayCompanyName": null,
+              "institutionName": null,
+              "contractType": null
+            }
+          },
+          {
+            "node": {
+              "canonicalId": "activity-test0039",
+              "accountId": "account-test0005",
+              "type": "DIVIDEND",
+              "subType": "CASH_DIVIDEND",
+              "status": "completed",
+              "unifiedStatus": "COMPLETED",
+              "occurredAt": "2026-09-25T19:27:41.330000+00:00",
+              "amount": "10.43",
+              "amountSign": "positive",
+              "currency": "CAD",
+              "assetSymbol": "VDY",
+              "assetQuantity": "332",
+              "securityId": "security-test0001",
+              "fees": null,
+              "fxRate": null,
+              "counterPartyCurrency": null,
+              "counterPartyCurrencyAmount": null,
+              "opposingAccountId": null,
+              "groupId": null,
+              "externalCanonicalId": "external-test0038",
+              "withholdingTaxAmount": null,
+              "spendMerchant": null,
+              "eTransferName": null,
+              "aftOriginatorName": null,
+              "billPayCompanyName": null,
+              "institutionName": null,
+              "contractType": null
+            }
+          },
+          {
+            "node": {
+              "canonicalId": "activity-test0040",
+              "accountId": "account-test0001",
+              "type": "WITHDRAWAL",
+              "subType": "AFT",
+              "status": "completed",
+              "unifiedStatus": "COMPLETED",
+              "occurredAt": "2026-09-25T02:39:37.244000+00:00",
+              "amount": "73.51",
+              "amountSign": "negative",
+              "currency": "CAD",
+              "assetSymbol": null,
+              "assetQuantity": null,
+              "securityId": null,
+              "fees": null,
+              "fxRate": null,
+              "counterPartyCurrency": null,
+              "counterPartyCurrencyAmount": null,
+              "opposingAccountId": null,
+              "groupId": null,
+              "externalCanonicalId": "external-test0039",
+              "withholdingTaxAmount": null,
+              "spendMerchant": null,
+              "eTransferName": null,
+              "aftOriginatorName": "Counterparty 28",
+              "billPayCompanyName": null,
+              "institutionName": null,
+              "contractType": null
+            }
+          },
+          {
+            "node": {
+              "canonicalId": "activity-test0041",
+              "accountId": "account-test0001",
+              "type": "SPEND",
+              "subType": "PREPAID",
+              "status": "settled",
+              "unifiedStatus": "COMPLETED",
+              "occurredAt": "2026-09-23T23:09:38.000000+00:00",
+              "amount": "68.55",
+              "amountSign": "negative",
+              "currency": "CAD",
+              "assetSymbol": null,
+              "assetQuantity": null,
+              "securityId": null,
+              "fees": null,
+              "fxRate": null,
+              "counterPartyCurrency": null,
+              "counterPartyCurrencyAmount": null,
+              "opposingAccountId": null,
+              "groupId": null,
+              "externalCanonicalId": "external-test0040",
+              "withholdingTaxAmount": null,
+              "spendMerchant": "Counterparty 29",
+              "eTransferName": null,
+              "aftOriginatorName": null,
+              "billPayCompanyName": null,
+              "institutionName": null,
+              "contractType": null
+            }
+          },
+          {
+            "node": {
+              "canonicalId": "activity-test0042",
+              "accountId": "account-test0001",
+              "type": "WITHDRAWAL",
+              "subType": "AFT",
+              "status": "completed",
+              "unifiedStatus": "COMPLETED",
+              "occurredAt": "2026-09-22T02:36:09.898000+00:00",
+              "amount": "57.60",
+              "amountSign": "negative",
+              "currency": "CAD",
+              "assetSymbol": null,
+              "assetQuantity": null,
+              "securityId": null,
+              "fees": null,
+              "fxRate": null,
+              "counterPartyCurrency": null,
+              "counterPartyCurrencyAmount": null,
+              "opposingAccountId": null,
+              "groupId": null,
+              "externalCanonicalId": "external-test0041",
+              "withholdingTaxAmount": null,
+              "spendMerchant": null,
+              "eTransferName": null,
+              "aftOriginatorName": "Counterparty 4",
+              "billPayCompanyName": null,
+              "institutionName": null,
+              "contractType": null
+            }
+          },
+          {
+            "node": {
+              "canonicalId": "activity-test0043",
+              "accountId": "account-test0006",
+              "type": "CREDIT_CARD",
+              "subType": "PURCHASE",
+              "status": "settled",
+              "unifiedStatus": "COMPLETED",
+              "occurredAt": "2026-09-21T01:35:13.000000+00:00",
+              "amount": "128.65",
+              "amountSign": "negative",
+              "currency": "CAD",
+              "assetSymbol": null,
+              "assetQuantity": null,
+              "securityId": null,
+              "fees": null,
+              "fxRate": null,
+              "counterPartyCurrency": null,
+              "counterPartyCurrencyAmount": null,
+              "opposingAccountId": null,
+              "groupId": null,
+              "externalCanonicalId": "external-test0042",
+              "withholdingTaxAmount": null,
+              "spendMerchant": "Counterparty 30",
+              "eTransferName": null,
+              "aftOriginatorName": null,
+              "billPayCompanyName": null,
+              "institutionName": null,
+              "contractType": null
+            }
+          },
+          {
+            "node": {
+              "canonicalId": "activity-test0044",
+              "accountId": "account-test0006",
+              "type": "CREDIT_CARD",
+              "subType": "PURCHASE",
+              "status": "settled",
+              "unifiedStatus": "COMPLETED",
+              "occurredAt": "2026-09-20T22:49:47.000000+00:00",
+              "amount": "60.15",
+              "amountSign": "negative",
+              "currency": "CAD",
+              "assetSymbol": null,
+              "assetQuantity": null,
+              "securityId": null,
+              "fees": null,
+              "fxRate": null,
+              "counterPartyCurrency": null,
+              "counterPartyCurrencyAmount": null,
+              "opposingAccountId": null,
+              "groupId": null,
+              "externalCanonicalId": "external-test0043",
+              "withholdingTaxAmount": null,
+              "spendMerchant": "Counterparty 31",
+              "eTransferName": null,
+              "aftOriginatorName": null,
+              "billPayCompanyName": null,
+              "institutionName": null,
+              "contractType": null
+            }
+          },
+          {
+            "node": {
+              "canonicalId": "activity-test0045",
+              "accountId": "account-test0001",
+              "type": "DEPOSIT",
+              "subType": "E_TRANSFER",
+              "status": "completed",
+              "unifiedStatus": "COMPLETED",
+              "occurredAt": "2026-09-19T15:55:11.000000+00:00",
+              "amount": "177.45",
+              "amountSign": "positive",
+              "currency": "CAD",
+              "assetSymbol": null,
+              "assetQuantity": null,
+              "securityId": null,
+              "fees": null,
+              "fxRate": null,
+              "counterPartyCurrency": null,
+              "counterPartyCurrencyAmount": null,
+              "opposingAccountId": null,
+              "groupId": null,
+              "externalCanonicalId": "external-test0044",
+              "withholdingTaxAmount": null,
+              "spendMerchant": null,
+              "eTransferName": "Counterparty 32",
+              "aftOriginatorName": null,
+              "billPayCompanyName": null,
+              "institutionName": null,
+              "contractType": null
+            }
+          },
+          {
+            "node": {
+              "canonicalId": "activity-test0046",
+              "accountId": "account-test0001",
+              "type": "DEPOSIT",
+              "subType": "E_TRANSFER",
+              "status": "completed",
+              "unifiedStatus": "COMPLETED",
+              "occurredAt": "2026-09-18T17:01:59.000000+00:00",
+              "amount": "58.43",
+              "amountSign": "positive",
+              "currency": "CAD",
+              "assetSymbol": null,
+              "assetQuantity": null,
+              "securityId": null,
+              "fees": null,
+              "fxRate": null,
+              "counterPartyCurrency": null,
+              "counterPartyCurrencyAmount": null,
+              "opposingAccountId": null,
+              "groupId": null,
+              "externalCanonicalId": "external-test0045",
+              "withholdingTaxAmount": null,
+              "spendMerchant": null,
+              "eTransferName": "Counterparty 33",
+              "aftOriginatorName": null,
+              "billPayCompanyName": null,
+              "institutionName": null,
+              "contractType": null
+            }
+          },
+          {
+            "node": {
+              "canonicalId": "activity-test0047",
+              "accountId": "account-test0001",
+              "type": "DEPOSIT",
+              "subType": "E_TRANSFER",
+              "status": "completed",
+              "unifiedStatus": "COMPLETED",
+              "occurredAt": "2026-09-18T06:02:43.000000+00:00",
+              "amount": "520.88",
+              "amountSign": "positive",
+              "currency": "CAD",
+              "assetSymbol": null,
+              "assetQuantity": null,
+              "securityId": null,
+              "fees": null,
+              "fxRate": null,
+              "counterPartyCurrency": null,
+              "counterPartyCurrencyAmount": null,
+              "opposingAccountId": null,
+              "groupId": null,
+              "externalCanonicalId": "external-test0046",
+              "withholdingTaxAmount": null,
+              "spendMerchant": null,
+              "eTransferName": "Counterparty 34",
+              "aftOriginatorName": null,
+              "billPayCompanyName": null,
+              "institutionName": null,
+              "contractType": null
+            }
+          },
+          {
+            "node": {
+              "canonicalId": "activity-test0048",
+              "accountId": "account-test0001",
+              "type": "DEPOSIT",
+              "subType": "E_TRANSFER",
+              "status": "completed",
+              "unifiedStatus": "COMPLETED",
+              "occurredAt": "2026-09-16T17:33:58.000000+00:00",
+              "amount": "92.85",
+              "amountSign": "positive",
+              "currency": "CAD",
+              "assetSymbol": null,
+              "assetQuantity": null,
+              "securityId": null,
+              "fees": null,
+              "fxRate": null,
+              "counterPartyCurrency": null,
+              "counterPartyCurrencyAmount": null,
+              "opposingAccountId": null,
+              "groupId": null,
+              "externalCanonicalId": "external-test0047",
+              "withholdingTaxAmount": null,
+              "spendMerchant": null,
+              "eTransferName": "Counterparty 35",
+              "aftOriginatorName": null,
+              "billPayCompanyName": null,
+              "institutionName": null,
+              "contractType": null
+            }
+          },
+          {
+            "node": {
+              "canonicalId": "activity-test0049",
+              "accountId": "account-test0001",
+              "type": "DEPOSIT",
+              "subType": "E_TRANSFER",
+              "status": "completed",
+              "unifiedStatus": "COMPLETED",
+              "occurredAt": "2026-09-15T22:40:43.000000+00:00",
+              "amount": "66.95",
+              "amountSign": "positive",
+              "currency": "CAD",
+              "assetSymbol": null,
+              "assetQuantity": null,
+              "securityId": null,
+              "fees": null,
+              "fxRate": null,
+              "counterPartyCurrency": null,
+              "counterPartyCurrencyAmount": null,
+              "opposingAccountId": null,
+              "groupId": null,
+              "externalCanonicalId": "external-test0048",
+              "withholdingTaxAmount": null,
+              "spendMerchant": null,
+              "eTransferName": "Counterparty 36",
+              "aftOriginatorName": null,
+              "billPayCompanyName": null,
+              "institutionName": null,
+              "contractType": null
+            }
+          },
+          {
+            "node": {
+              "canonicalId": "activity-test0050",
+              "accountId": "account-test0001",
+              "type": "DEPOSIT",
+              "subType": "E_TRANSFER",
+              "status": "completed",
+              "unifiedStatus": "COMPLETED",
+              "occurredAt": "2026-09-15T22:08:25.000000+00:00",
+              "amount": "132.95",
+              "amountSign": "positive",
+              "currency": "CAD",
+              "assetSymbol": null,
+              "assetQuantity": null,
+              "securityId": null,
+              "fees": null,
+              "fxRate": null,
+              "counterPartyCurrency": null,
+              "counterPartyCurrencyAmount": null,
+              "opposingAccountId": null,
+              "groupId": null,
+              "externalCanonicalId": "external-test0049",
+              "withholdingTaxAmount": null,
+              "spendMerchant": null,
+              "eTransferName": "Counterparty 35",
+              "aftOriginatorName": null,
+              "billPayCompanyName": null,
+              "institutionName": null,
+              "contractType": null
+            }
+          }
+        ]
+      }
+    }
+  }
+}

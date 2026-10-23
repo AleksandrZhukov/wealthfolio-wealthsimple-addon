@@ -1,0 +1,4 @@
+Portions of this project (build scaffold, dev-server.mjs, tsconfig, vite and
+vitest configuration) are adapted from wealthfolio-ibkr-addon,
+MIT License, Copyright (c) 2025 Nikolai Trukhin.
+https://github.com/AleksandrZhukov/wealthfolio-ibkr-addon

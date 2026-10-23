@@ -1,0 +1,33 @@
+{
+  "name": "wealthfolio-wealthsimple-addon",
+  "version": "0.0.1",
+  "description": "Sync Wealthsimple accounts and activities into Wealthfolio",
+  "type": "module",
+  "main": "dist/addon.js",
+  "license": "MIT",
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite build --watch",
+    "dev:server": "node dev-server.mjs",
+    "clean": "rm -rf dist",
+    "package": "mkdir -p dist && find dist -name '*.map' -delete && zip -r dist/$npm_package_name-$npm_package_version.zip manifest.json dist/ -x '*.map' -x '*.zip'",
+    "lint": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/node": "^20.0.0",
+    "@types/react": "^19.2.13",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^4.5.2",
+    "@wealthfolio/addon-sdk": "^3.11.0",
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4",
+    "typescript": "^5.9.2",
+    "vite": "^7.1.5",
+    "vitest": "^3.2.4"
+  }
+}

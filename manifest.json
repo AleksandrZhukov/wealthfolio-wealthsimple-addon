@@ -1,0 +1,32 @@
+{
+  "id": "wealthsimple-sync",
+  "name": "Wealthsimple Sync",
+  "version": "0.0.1",
+  "description": "Sync Wealthsimple accounts and activities into Wealthfolio (Phase 0: diagnostics only)",
+  "author": "Aleksandr Zhukov",
+  "main": "dist/addon.js",
+  "sdkVersion": "3.10.0",
+  "minWealthfolioVersion": "3.10.0",
+  "enabled": true,
+  "hostDependencies": {
+    "@wealthfolio/addon-sdk": "^3.10.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "network": {
+    "allowedHosts": ["api.production.wealthsimple.com", "my.wealthsimple.com"]
+  },
+  "permissions": [
+    {
+      "category": "secrets",
+      "functions": ["get", "set", "delete", "use"],
+      "purpose": "Store Wealthsimple tokens and let the host attach the bearer token to requests"
+    },
+    {
+      "category": "network",
+      "functions": ["request"],
+      "purpose": "Call the Wealthsimple API (api.production.wealthsimple.com, my.wealthsimple.com only)"
+    }
+  ],
+  "license": "MIT"
+}
