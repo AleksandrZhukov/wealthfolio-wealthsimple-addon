@@ -19,6 +19,9 @@ export const s = {
   btn: { padding: '6px 12px', border, borderRadius: 6, background: 'transparent', color: 'inherit', cursor: 'pointer' } as CSSProperties,
   err: { color: '#dc2626' } as CSSProperties,
   muted: { opacity: 0.65, fontSize: 13 } as CSSProperties,
+  progress: { display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, opacity: 0.85 } as CSSProperties,
+  // CSS animation needs a stylesheet; a keyframes rule is injected once by `Spinner`.
+  spinner: { width: 12, height: 12, border: '2px solid rgba(128,128,128,.4)', borderTopColor: 'currentColor', borderRadius: '50%', display: 'inline-block', animation: 'ws-spin 0.8s linear infinite' } as CSSProperties,
   table: { borderCollapse: 'collapse', width: '100%' } as CSSProperties,
   cell: { textAlign: 'left', padding: '6px 8px', borderBottom: border } as CSSProperties,
 };
@@ -37,3 +40,14 @@ export const Field = (p: { label: string; children: ReactNode }) => (
 );
 
 export const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+let spinCss = false;
+export const Spinner = () => {
+  if (!spinCss && typeof document !== 'undefined') {
+    spinCss = true;
+    const st = document.createElement('style');
+    st.textContent = '@keyframes ws-spin{to{transform:rotate(360deg)}}';
+    document.head.appendChild(st);
+  }
+  return <span style={s.spinner} />;
+};

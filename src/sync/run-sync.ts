@@ -83,7 +83,7 @@ export function runSync(ctx: SyncCtx, connId: string, opts: RunOpts = {}): Promi
     let status: 'ok' | 'needsLogin' | 'error' = 'ok';
     await updateConnection(ctx, connId, { status: 'syncing', lastError: undefined });
     try {
-      say('Syncing');
+      say('Refreshing session');
       await sync(ctx, connId, opts, report, say);
     } catch (e) {
       report.error = messageOf(e);
@@ -133,12 +133,14 @@ async function sync(ctx: SyncCtx, connId: string, opts: RunOpts, report: RunRepo
     const nodes = (await fetchActivities(ctx, access, {
       accountIds: [...selectedIds],
       startDate: new Date(Math.min(...start.values())).toISOString(),
-      onPage: (n) => say(`Syncing (page ${n})`),
+      onPage: (n, rows) => say(`Fetching activities: page ${n}, ${rows} rows`),
     })) as unknown as WsActivity[];
 
     const done = nodes.filter((n) => n.unifiedStatus === 'COMPLETED');
     const securities = new Map<string, ResolvedSecurity | null>();
-    for (const id of new Set(done.map((n) => n.securityId).filter((x): x is string => !!x))) {
+    const secIds = [...new Set(done.map((n) => n.securityId).filter((x): x is string => !!x))];
+    for (const [i, id] of secIds.entries()) {
+      say(`Resolving securities ${i + 1}/${secIds.length}`);
       securities.set(id, await resolveSecurity(ctx, access, id));
     }
     const splits = new Map<string, WsSplitChild[]>();
@@ -194,6 +196,7 @@ async function sync(ctx: SyncCtx, connId: string, opts: RunOpts, report: RunRepo
   // ---- WF accounts ----
   const wsWithRows = new Set(rows.map((r) => r.ws.accountId));
   const skippedAccounts: SkippedAccount[] = [];
+  say('Matching Wealthfolio accounts');
   const wfIds = await ensureWfAccounts(ctx, conn, selected, fetched.wsAccounts, wsWithRows, skippedAccounts);
   report.skippedAccounts = skippedAccounts;
   const usable = rows.filter((r) => wfIds.has(r.ws.accountId));
@@ -206,6 +209,7 @@ async function sync(ctx: SyncCtx, connId: string, opts: RunOpts, report: RunRepo
     existing.clear();
     for (const id of affected) for (const d of await ctx.api.activities.getAll(id)) for (const t of tagsOf(d)) existing.set(t, d);
   };
+  say(`Checking ${usable.length} rows for duplicates`);
   await load();
   const fresh: MappedRow[] = [];
   let changed = 0;
@@ -225,7 +229,7 @@ async function sync(ctx: SyncCtx, connId: string, opts: RunOpts, report: RunRepo
   report.changedUpstreamTotal = changed;
 
   // ---- import ----
-  say(`Importing ${fresh.length} rows`);
+  say(fresh.length ? `Importing ${fresh.length} new rows` : 'Nothing new to import');
   const res = await importValidated(ctx.api.activities, fresh.map((r) => r.row));
   await load();
   const reasonByTag = new Map<string, string>();
@@ -242,7 +246,8 @@ async function sync(ctx: SyncCtx, connId: string, opts: RunOpts, report: RunRepo
   // ---- link pass ----
   let linked = 0;
   const unpairedNotes = unpaired.map((r) => `${r.tag} (counterpart not synced)`);
-  for (const p of pairs) {
+  for (const [k, p] of pairs.entries()) {
+    say(`Linking transfers ${k + 1}/${pairs.length}`);
     const o = existing.get(p.outTag);
     const i = existing.get(p.inTag);
     if (!o || !i) continue;

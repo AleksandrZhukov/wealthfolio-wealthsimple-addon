@@ -10,7 +10,7 @@ import {
   type Settings,
 } from '../state';
 import { progress, runSync, syncAll } from '../sync/run-sync';
-import { Btn, errText, s, type Go, type UiCtx } from './common';
+import { Btn, errText, s, type Go, type UiCtx, Spinner } from './common';
 
 const statusText = (c: Connection) =>
   c.status === 'ok'
@@ -18,7 +18,7 @@ const statusText = (c: Connection) =>
     : c.status === 'needsLogin'
       ? 'Needs login'
       : c.status === 'syncing'
-        ? (progress.get(c.id) ?? 'Syncing')
+        ? 'Syncing…'
         : `Error: ${c.lastError ?? 'unknown'}`;
 
 export default function ConnectionsPage({ ctx, go }: { ctx: UiCtx; go: Go }) {
@@ -29,6 +29,9 @@ export default function ConnectionsPage({ ctx, go }: { ctx: UiCtx; go: Go }) {
   const [confirm, setConfirm] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
   const [error, setError] = useState('');
+  // Set on click so the buttons lock and the progress line shows before storage catches up.
+  const [localRunning, setLocalRunning] = useState(false);
+  const [, tick] = useState(0);
 
   const reload = async () => {
     const all = await getConnections(ctx);
@@ -55,12 +58,25 @@ export default function ConnectionsPage({ ctx, go }: { ctx: UiCtx; go: Go }) {
     });
   }, []);
   // A sync may be running from the scheduler or another tab's click; follow it.
-  const running = conns?.some((c) => c.status === 'syncing');
+  const running = localRunning || progress.size > 0 || !!conns?.some((c) => c.status === 'syncing');
   useEffect(() => {
     if (!running) return;
-    const t = setInterval(() => void reload(), 1500);
+    // `progress` is an in-memory map in this iframe; re-render to show the latest line.
+    const t = setInterval(() => {
+      tick((n) => n + 1);
+      void reload();
+    }, 700);
     return () => clearInterval(t);
   }, [running]);
+  const sync = (fn: () => Promise<unknown>) =>
+    guard(async () => {
+      setLocalRunning(true);
+      try {
+        await fn();
+      } finally {
+        setLocalRunning(false);
+      }
+    });
 
   if (!conns || !settings) return null;
 
@@ -78,7 +94,7 @@ export default function ConnectionsPage({ ctx, go }: { ctx: UiCtx; go: Go }) {
         <h2>Wealthsimple Sync</h2>
         <div style={s.row}>
           <Btn onClick={() => go({ name: 'login' })}>Add connection</Btn>
-          <Btn disabled={!conns.length || !!running} onClick={guard(() => syncAll(ctx))}>
+          <Btn disabled={!conns.length || running} onClick={sync(() => syncAll(ctx))}>
             Sync all
           </Btn>
         </div>
@@ -106,16 +122,21 @@ export default function ConnectionsPage({ ctx, go }: { ctx: UiCtx; go: Go }) {
             )}
             <span style={c.status === 'error' ? s.err : undefined}>{statusText(c)}</span>
           </div>
+          {(progress.has(c.id) || c.status === 'syncing') && (
+            <div style={s.progress}>
+              <Spinner /> {progress.get(c.id) ?? 'Starting sync'}
+            </div>
+          )}
           <div style={s.muted}>
             Last sync: {c.lastSyncAt ? new Date(c.lastSyncAt).toLocaleString() : 'never'} · {counts[c.id] ?? 0} synced accounts
           </div>
           <div style={s.row}>
-            <Btn disabled={c.status === 'syncing'} onClick={guard(() => runSync(ctx, c.id))}>Sync now</Btn>
-            <Btn onClick={() => go({ name: 'accounts', connId: c.id })}>Accounts…</Btn>
+            <Btn disabled={running} onClick={sync(() => runSync(ctx, c.id))}>Sync now</Btn>
+            <Btn disabled={running} onClick={() => go({ name: 'accounts', connId: c.id })}>Accounts…</Btn>
             <Btn onClick={() => setRenaming({ id: c.id, name: c.name })}>Rename</Btn>
-            <Btn onClick={() => go({ name: 'login', connId: c.id })}>Log in again</Btn>
+            <Btn disabled={running} onClick={() => go({ name: 'login', connId: c.id })}>Log in again</Btn>
             <Btn onClick={() => go({ name: 'results', connId: c.id })}>Results</Btn>
-            <Btn onClick={() => setConfirm(c.id)}>Remove</Btn>
+            <Btn disabled={running} onClick={() => setConfirm(c.id)}>Remove</Btn>
           </div>
           {confirm === c.id && (
             <div style={s.row}>

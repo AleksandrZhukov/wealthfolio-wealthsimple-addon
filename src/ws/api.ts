@@ -23,7 +23,7 @@ async function pages(
   query: string,
   vars: Record<string, unknown>,
   pick: (data: any) => Connection | undefined,
-  onPage?: (n: number) => void,
+  onPage?: (n: number, rows: number) => void,
 ): Promise<WsNode[]> {
   const out: WsNode[] = [];
   let cursor: string | undefined;
@@ -31,7 +31,7 @@ async function pages(
     const conn = pick(await gql(ctx, access, op, query, cursor ? { ...vars, cursor } : vars));
     if (!conn || !Array.isArray(conn.edges)) throw new ApiChangedError();
     out.push(...conn.edges.map((e) => e.node));
-    onPage?.(n);
+    onPage?.(n, out.length);
     if (!conn.pageInfo?.hasNextPage) return out;
     // Without a cursor the next request would repeat this page forever.
     if (!conn.pageInfo.endCursor) throw new ApiChangedError();
@@ -45,7 +45,7 @@ export const fetchAccounts = (ctx: Ctx, access: string, identityId: string) =>
 export function fetchActivities(
   ctx: Ctx,
   access: string,
-  a: { accountIds: string[]; startDate: string; endDate?: string; onPage?: (n: number) => void },
+  a: { accountIds: string[]; startDate: string; endDate?: string; onPage?: (n: number, rows: number) => void },
 ) {
   // Tomorrow, so rows from today are not cut off near a timezone boundary.
   const endDate = a.endDate ?? new Date(Date.now() + 86_400_000).toISOString();

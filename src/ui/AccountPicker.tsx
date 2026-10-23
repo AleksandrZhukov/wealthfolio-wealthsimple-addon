@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getAccounts, getConnections, setAccounts, updateConnection, type Connection, type SelectedAccount } from '../state';
 import { mapAccount } from '../sync/map-account';
-import { runSync } from '../sync/run-sync';
+import { progress, runSync } from '../sync/run-sync';
 import { fetchAccounts } from '../ws/api';
 import { withSession } from '../ws/session';
 import type { WsAccount } from '../ws/types';
@@ -125,9 +125,9 @@ export default function AccountPicker({ ctx, connId, go }: { ctx: UiCtx; connId:
       </table>
       {error && <div style={s.err}>{error}</div>}
       <div style={s.row}>
-        <Btn disabled={busy} onClick={act(async () => { await save(); go({ name: 'list' }); })}>Save</Btn>
+        <Btn disabled={busy || progress.size > 0} onClick={act(async () => { await save(); go({ name: 'list' }); })}>Save</Btn>
         <Btn
-          disabled={busy}
+          disabled={busy || progress.size > 0}
           onClick={act(async () => {
             await save();
             go({ name: 'list' });
@@ -137,7 +137,7 @@ export default function AccountPicker({ ctx, connId, go }: { ctx: UiCtx; connId:
           Save and sync now
         </Btn>
         <Btn
-          disabled={busy}
+          disabled={busy || progress.size > 0}
           onClick={act(async () => {
             await save();
             go({ name: 'list' });
