@@ -56,6 +56,7 @@ const TABLE: Array<[string, string, string, string | undefined]> = [
   ['REIMBURSEMENT', 'ETF_REBATE', 'CREDIT', 'REBATE'], ['REIMBURSEMENT', 'ATM', 'CREDIT', 'FEE_REFUND'],
   ['REIMBURSEMENT', 'CASHBACK', 'CREDIT', 'REBATE'], ['REIMBURSEMENT', 'REWARD', 'CREDIT', 'BONUS'],
   ['PROMOTION', 'INCENTIVE_BONUS', 'CREDIT', 'BONUS'], ['PROMOTION', 'REFERRAL', 'CREDIT', 'BONUS'],
+  ['REFERRAL', '', 'CREDIT', 'BONUS'],
   ['SPEND', 'PREPAID', 'WITHDRAWAL', undefined],
   ['PREPAID_CARD', 'PURCHASE', 'WITHDRAWAL', undefined],
   ['P2P_PAYMENT', 'SEND', 'WITHDRAWAL', undefined], ['P2P_PAYMENT', 'SEND_RECEIVED', 'DEPOSIT', undefined],

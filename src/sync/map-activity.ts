@@ -50,6 +50,7 @@ export const MAPPED_TYPES: ReadonlyArray<[string, string]> = [
   ['REFUND', '*'],
   ['REIMBURSEMENT', '*'],
   ['PROMOTION', '*'],
+  ['REFERRAL', '*'],
   // Phase 2 (gated by the orchestrator)
   ['SPEND', '*'],
   ['PREPAID_CARD', 'PURCHASE'],
@@ -240,6 +241,7 @@ export function mapActivity(a: WsActivity, ctx: MapCtx): MappedRow[] | Skip {
     case 'REIMBURSEMENT':
       return cash('CREDIT', REIMB[sub] ?? 'REBATE');
     case 'PROMOTION':
+    case 'REFERRAL': // top-level type with null subType, seen in the first real sync
       return cash('CREDIT', 'BONUS');
     case 'CREDIT_CARD':
       if (sub === 'PURCHASE') return cash('WITHDRAWAL');
