@@ -2,7 +2,7 @@
   "id": "wealthsimple-sync",
   "name": "Wealthsimple Sync",
   "version": "0.0.1",
-  "description": "Sync Wealthsimple accounts and activities into Wealthfolio (Phase 0: diagnostics only)",
+  "description": "Sync Wealthsimple accounts and activities into Wealthfolio",
   "author": "Aleksandr Zhukov",
   "main": "dist/addon.js",
   "sdkVersion": "3.10.0",
@@ -14,18 +14,71 @@
     "react-dom": "^19.2.0"
   },
   "network": {
-    "allowedHosts": ["api.production.wealthsimple.com", "my.wealthsimple.com"]
+    "allowedHosts": [
+      "api.production.wealthsimple.com",
+      "my.wealthsimple.com"
+    ]
   },
   "permissions": [
     {
+      "category": "accounts",
+      "functions": [
+        "getAll",
+        "create"
+      ],
+      "purpose": "Find and create the Wealthfolio accounts that mirror your Wealthsimple accounts"
+    },
+    {
+      "category": "activities",
+      "functions": [
+        "getAll",
+        "checkImport",
+        "import",
+        "getTransferPair",
+        "linkTransfer",
+        "unlinkTransfer"
+      ],
+      "purpose": "Skip activities already imported, import new ones and link transfer legs"
+    },
+    {
+      "category": "portfolio",
+      "functions": [
+        "getHoldings"
+      ],
+      "purpose": "Compare Wealthfolio holdings with Wealthsimple positions after an import"
+    },
+    {
+      "category": "events",
+      "functions": [
+        "onUpdateComplete"
+      ],
+      "purpose": "Run the positions comparison once Wealthfolio has recalculated holdings"
+    },
+    {
       "category": "secrets",
-      "functions": ["get", "set", "delete", "use"],
+      "functions": [
+        "get",
+        "set",
+        "delete",
+        "use"
+      ],
       "purpose": "Store Wealthsimple tokens and let the host attach the bearer token to requests"
     },
     {
       "category": "network",
-      "functions": ["request"],
+      "functions": [
+        "request"
+      ],
       "purpose": "Call the Wealthsimple API (api.production.wealthsimple.com, my.wealthsimple.com only)"
+    },
+    {
+      "category": "ui",
+      "functions": [
+        "sidebar.addItem",
+        "router.add",
+        "onDisable"
+      ],
+      "purpose": "Add the Wealthsimple Sync sidebar item and page"
     }
   ],
   "license": "MIT"

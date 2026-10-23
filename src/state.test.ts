@@ -34,7 +34,7 @@ describe('state', () => {
     await setConnections(s.ctx, [mk(A)]);
     await setCursor(s.ctx, A, 'account-test0001', { lastOccurredAt: '2026-01-01T00:00:00Z' });
     await setPending(s.ctx, A, [{ canonicalId: 'activity-test0001', wsAccountId: 'account-test0001', occurredAt: '2026-01-01T00:00:00Z', reason: 'x' }]);
-    await setRun(s.ctx, A, { startedAt: '', finishedAt: '', accounts: [], transfersLinked: 0, unpaired: [], changedUpstream: [], positionDiffs: [] });
+    await setRun(s.ctx, A, { startedAt: '', finishedAt: '', accounts: [], transfersLinked: 0, skippedAccounts: [], unpaired: [], unpairedTotal: 0, changedUpstream: [], changedUpstreamTotal: 0, positionDiffs: [] });
     await setSecurity(s.ctx, 'security-test0001', { symbol: 'XYZ', mic: 'XTSE', ccy: 'CAD', kind: 'EQUITY', name: 'Xyz', fetchedAt: '' });
     await setSecret(s.ctx, A, 'refresh', 'rt');
     expect([...s.storage.m.keys()].sort()).toEqual([
@@ -65,7 +65,7 @@ describe('state', () => {
       await setCursor(s.ctx, id, 'account-test0001', { lastOccurredAt: '' });
       await setCursor(s.ctx, id, 'account-test0002', { lastOccurredAt: '' });
       await setPending(s.ctx, id, []);
-      await setRun(s.ctx, id, { startedAt: '', finishedAt: '', accounts: [], transfersLinked: 0, unpaired: [], changedUpstream: [], positionDiffs: [] });
+      await setRun(s.ctx, id, { startedAt: '', finishedAt: '', accounts: [], transfersLinked: 0, skippedAccounts: [], unpaired: [], unpairedTotal: 0, changedUpstream: [], changedUpstreamTotal: 0, positionDiffs: [] });
       for (const k of ['refresh', 'access', 'otpclaim', 'device'] as const) await setSecret(s.ctx, id, k, 'v');
     }
     await setSecurity(s.ctx, 'security-test0001', { symbol: null, mic: null, ccy: null, kind: 'x', name: null, fetchedAt: '' });

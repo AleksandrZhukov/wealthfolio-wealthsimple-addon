@@ -31,7 +31,7 @@ export interface WsResponse {
 }
 
 // crypto.randomUUID needs a secure context, which the sandbox iframe may not have.
-function uuid(): string {
+export function uuid(): string {
   const b = crypto.getRandomValues(new Uint8Array(16));
   b[6] = (b[6] & 0x0f) | 0x40;
   b[8] = (b[8] & 0x3f) | 0x80;

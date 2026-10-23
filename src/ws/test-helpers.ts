@@ -40,3 +40,52 @@ export async function drive<T>(p: Promise<T>): Promise<T> {
   if ('e' in out) throw out.e;
   return out.v;
 }
+
+// In-memory stand-ins for the host's accounts / activities / portfolio APIs.
+export function fakeHost(opts: { accounts?: any[]; invalid?: (row: any) => string | undefined } = {}) {
+  const accounts: any[] = [...(opts.accounts ?? [])];
+  const stored: any[] = [];
+  const links = new Map<string, string>(); // outId -> inId
+  let n = 0;
+  const pairOf = (id: string) => {
+    const find = (x: string) => stored.find((a) => a.id === x);
+    const out = links.has(id) ? id : [...links].find(([, i]) => i === id)?.[0];
+    return out ? { transferOut: find(out), transferIn: find(links.get(out)!) } : null;
+  };
+  const host = {
+    accounts: {
+      getAll: vi.fn(async () => accounts),
+      create: vi.fn(async (a: any) => {
+        const acc = { id: `wf-${++n}`, ...a };
+        accounts.push(acc);
+        return acc;
+      }),
+    },
+    activities: {
+      getAll: vi.fn(async (accountId?: string) => stored.filter((a) => !accountId || a.accountId === accountId)),
+      checkImport: vi.fn(async (rows: any[]) =>
+        rows.map((r) => {
+          const e = opts.invalid?.(r);
+          return e ? { ...r, isValid: false, errors: { symbol: [e] } } : r;
+        }),
+      ),
+      import: vi.fn(async (rows: any[]) => {
+        for (const r of rows) stored.push({ ...r, id: `act-${++n}`, amount: r.amount ?? null, quantity: r.quantity ?? null });
+        return { activities: rows, importRunId: 'run', summary: { total: rows.length, imported: rows.length, skipped: 0, duplicates: 0, success: true } };
+      }),
+      getTransferPair: vi.fn(async (id: string) => pairOf(id)),
+      linkTransfer: vi.fn(async (a: string, b: string) => {
+        const [o, i] = stored.find((x) => x.id === a)?.activityType === 'TRANSFER_OUT' ? [a, b] : [b, a];
+        links.set(o, i);
+        return [] as any;
+      }),
+      unlinkTransfer: vi.fn(async (a: string, b: string) => {
+        links.delete(a);
+        links.delete(b);
+        return [] as any;
+      }),
+    },
+    portfolio: { getHoldings: vi.fn(async (_id: string): Promise<any[]> => []) },
+  };
+  return { host, wfAccounts: accounts, stored, links };
+}

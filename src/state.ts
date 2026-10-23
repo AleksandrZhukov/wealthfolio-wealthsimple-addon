@@ -48,17 +48,29 @@ export interface RunReport {
   error?: string;
   accounts: {
     wsAccountId: string;
+    name?: string;
     fetched: number;
     imported: number;
     duplicates: number;
     skipped: Record<string, number>;
     failed: { ref: string; reason: string }[];
+    failedTotal: number;
   }[];
+  /** WS accounts left out of the run, with the reason (for example "Synced by <name>") */
+  skippedAccounts: { wsAccountId: string; reason: string }[];
   transfersLinked: number;
+  // Lists hold at most 50 examples; the totals count everything.
   unpaired: string[];
+  unpairedTotal: number;
   changedUpstream: string[];
+  changedUpstreamTotal: number;
   positionDiffs: { symbol: string; ws: string; wf: string }[];
 }
+
+export interface Settings {
+  syncIntervalHours: number;
+}
+export const DEFAULT_SETTINGS: Settings = { syncIntervalHours: 6 };
 
 export type SecretKind = 'refresh' | 'access' | 'otpclaim' | 'device';
 const SECRET_KINDS: SecretKind[] = ['refresh', 'access', 'otpclaim', 'device'];
@@ -74,6 +86,7 @@ const K = {
   pending: (c: string) => `pending.${c}`,
   sec: (id: string) => `sec.${id}`,
   run: (c: string) => `run.${c}.last`,
+  settings: 'settings',
 };
 
 async function load<T>(ctx: StateCtx, key: string): Promise<T | null> {
@@ -108,6 +121,12 @@ export const setSecurity = (ctx: StateCtx, securityId: string, v: SecurityInfo) 
 
 export const getRun = (ctx: StateCtx, connId: string) => load<RunReport>(ctx, K.run(connId));
 export const setRun = (ctx: StateCtx, connId: string, v: RunReport) => save(ctx, K.run(connId), v);
+
+export const getSettings = async (ctx: StateCtx): Promise<Settings> => ({
+  ...DEFAULT_SETTINGS,
+  ...(await load<Partial<Settings>>(ctx, K.settings)),
+});
+export const setSettings = (ctx: StateCtx, v: Settings) => save(ctx, K.settings, v);
 
 export const getSecret = (ctx: StateCtx, connId: string, kind: SecretKind) =>
   ctx.api.secrets.get(secretKey(connId, kind));

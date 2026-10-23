@@ -7,6 +7,8 @@ export interface ValidatedImportResult {
   failed: number;
   /** Distinct 'field: message' errors reported by the host */
   errors: string[];
+  /** Rows that failed `checkImport`, with their own `errors` */
+  invalidRows: ActivityImport[];
 }
 
 interface ImportApi {
@@ -29,7 +31,7 @@ function collectErrors(rows: ActivityImport[], into: Set<string>): void {
  * so only rows that passed validation are sent.
  */
 export async function importValidated(api: ImportApi, activities: ActivityImport[]): Promise<ValidatedImportResult> {
-  if (activities.length === 0) return { imported: 0, duplicates: 0, failed: 0, errors: [] };
+  if (activities.length === 0) return { imported: 0, duplicates: 0, failed: 0, errors: [], invalidRows: [] };
 
   const checked = await api.checkImport(activities);
   const errors = new Set<string>();
@@ -38,7 +40,7 @@ export async function importValidated(api: ImportApi, activities: ActivityImport
   collectErrors(invalid, errors);
 
   if (valid.length === 0) {
-    return { imported: 0, duplicates: 0, failed: invalid.length, errors: [...errors] };
+    return { imported: 0, duplicates: 0, failed: invalid.length, errors: [...errors], invalidRows: invalid };
   }
 
   const result = await api.import(valid);
@@ -49,5 +51,6 @@ export async function importValidated(api: ImportApi, activities: ActivityImport
     duplicates: summary.duplicates,
     failed: invalid.length + (summary.success ? 0 : valid.length - summary.imported),
     errors: [...errors],
+    invalidRows: invalid,
   };
 }
