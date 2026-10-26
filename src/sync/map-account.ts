@@ -60,7 +60,8 @@ export function mapAccount(
 
   const nick = ws.nickname?.trim();
   // WS fills nicknames with "Account N" or the type name when the user set none.
-  const generic = !nick || /^account \d+$/i.test(nick) || nick.toLowerCase() === c.label.toLowerCase();
+  const generic =
+    !nick || /^account \d+$/i.test(nick) || nick.toLowerCase() === c.label.toLowerCase();
   let name = `${connectionName} - ${generic ? c.label : nick}`;
   if (takenNames.has(name)) name += ` ·${ws.id.slice(-4)}`;
 

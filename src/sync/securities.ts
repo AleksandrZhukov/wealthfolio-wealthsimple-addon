@@ -7,7 +7,11 @@ import type { ResolvedSecurity } from './map-activity';
 const TTL_MS = 30 * 86_400_000;
 
 const kindOf = (securityType?: string | null): ResolvedSecurity['kind'] =>
-  /CRYPTO/i.test(securityType ?? '') ? 'CRYPTO' : /CURRENCY|CASH/i.test(securityType ?? '') ? 'CASH' : 'EQUITY';
+  /CRYPTO/i.test(securityType ?? '')
+    ? 'CRYPTO'
+    : /CURRENCY|CASH/i.test(securityType ?? '')
+      ? 'CASH'
+      : 'EQUITY';
 
 /** A cached security without `stock` (symbol null) stays cached too, so GICs and bonds are not refetched on every sync. */
 export async function resolveSecurity(

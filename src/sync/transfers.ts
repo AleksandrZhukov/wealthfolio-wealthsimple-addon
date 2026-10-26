@@ -11,7 +11,8 @@ const DAY = 86_400_000;
 const WINDOW = 3 * DAY;
 
 const isCardPair = (r: MappedRow) =>
-  r.ws.type === 'CREDIT_CARD_PAYMENT' || (r.ws.type === 'CREDIT_CARD' && r.ws.subType === 'PAYMENT');
+  r.ws.type === 'CREDIT_CARD_PAYMENT' ||
+  (r.ws.type === 'CREDIT_CARD' && r.ws.subType === 'PAYMENT');
 
 function sameValue(a: MappedRow, b: MappedRow): boolean {
   const x = a.row;
@@ -60,13 +61,17 @@ export function detectPairs(
 
   // (a) a shared groupId / externalCanonicalId. WS reuses externalCanonicalId as the row's own id
   // in places, so a key only counts when it joins exactly one OUT and one IN in different accounts.
-  const keys = (r: MappedRow) => [r.ws.groupId && `g:${r.ws.groupId}`, r.ws.externalCanonicalId && `e:${r.ws.externalCanonicalId}`];
+  const keys = (r: MappedRow) => [
+    r.ws.groupId && `g:${r.ws.groupId}`,
+    r.ws.externalCanonicalId && `e:${r.ws.externalCanonicalId}`,
+  ];
   const byKey = new Map<string, MappedRow[]>();
   for (const r of cands) for (const k of keys(r)) if (k) byKey.set(k, [...(byKey.get(k) ?? []), r]);
   for (const group of byKey.values()) {
     const o = group.filter((r) => r.row.activityType === 'TRANSFER_OUT' && !used.has(r.tag));
     const i = group.filter((r) => r.row.activityType === 'TRANSFER_IN' && !used.has(r.tag));
-    if (o.length === 1 && i.length === 1 && o[0].ws.accountId !== i[0].ws.accountId) link(o[0], i[0]);
+    if (o.length === 1 && i.length === 1 && o[0].ws.accountId !== i[0].ws.accountId)
+      link(o[0], i[0]);
   }
 
   // (b) cross-matched account ids, or (card payments, which carry neither id) equal value; nearest date first.

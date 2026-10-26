@@ -68,7 +68,11 @@ export default function LoginPanel(p: {
       switch (r.kind) {
         case 'ok': {
           if (p.connId) {
-            await updateConnection(p.ctx, connId, { email: email.trim(), identityId: r.identityId, clientIdOverride: clientId.trim() || undefined });
+            await updateConnection(p.ctx, connId, {
+              email: email.trim(),
+              identityId: r.identityId,
+              clientIdOverride: clientId.trim() || undefined,
+            });
           } else {
             const c: Connection = {
               id: connId,
@@ -96,7 +100,9 @@ export default function LoginPanel(p: {
           setError('Device id is wrong or missing: paste the wssdi cookie');
           break;
         case 'turnstileRequired':
-          setError('Wealthsimple now requires a Cloudflare Turnstile check, which the addon cannot show. Login is blocked until that changes.');
+          setError(
+            'Wealthsimple now requires a Cloudflare Turnstile check, which the addon cannot show. Login is blocked until that changes.',
+          );
           break;
         case 'blocked':
           setError('Wealthsimple blocked the request (Cloudflare). Try again later.');
@@ -121,29 +127,62 @@ export default function LoginPanel(p: {
           </Field>
         )}
         <Field label="Email">
-          <input style={s.input} value={email} disabled={needOtp} onChange={(e) => setEmail(e.target.value)} />
+          <input
+            style={s.input}
+            value={email}
+            disabled={needOtp}
+            onChange={(e) => setEmail(e.target.value)}
+          />
         </Field>
         <Field label="Password">
-          <input style={s.input} type="password" autoComplete="off" value={password} disabled={needOtp} onChange={(e) => setPassword(e.target.value)} />
+          <input
+            style={s.input}
+            type="password"
+            autoComplete="off"
+            value={password}
+            disabled={needOtp}
+            onChange={(e) => setPassword(e.target.value)}
+          />
         </Field>
         <Field label="Device id">
-          <input style={s.input} value={device} disabled={needOtp} onChange={(e) => setDevice(e.target.value)} />
-          <span style={s.muted}>Copy the `wssdi` cookie value from my.wealthsimple.com (DevTools → Application → Cookies)</span>
+          <input
+            style={s.input}
+            value={device}
+            disabled={needOtp}
+            onChange={(e) => setDevice(e.target.value)}
+          />
+          <span style={s.muted}>
+            Copy the `wssdi` cookie value from my.wealthsimple.com (DevTools → Application →
+            Cookies)
+          </span>
         </Field>
         <details>
           <summary>Advanced</summary>
           <Field label="client_id override">
-            <input style={s.input} value={clientId} disabled={needOtp} onChange={(e) => setClientId(e.target.value)} />
+            <input
+              style={s.input}
+              value={clientId}
+              disabled={needOtp}
+              onChange={(e) => setClientId(e.target.value)}
+            />
           </Field>
         </details>
         {needOtp && (
           <Field label="Authenticator code">
-            <input style={s.input} autoComplete="off" value={otp} onChange={(e) => setOtp(e.target.value)} />
+            <input
+              style={s.input}
+              autoComplete="off"
+              value={otp}
+              onChange={(e) => setOtp(e.target.value)}
+            />
           </Field>
         )}
         {error && <div style={s.err}>{error}</div>}
         <div style={s.row}>
-          <Btn onClick={submit} disabled={busy || !email || !password || !device || (needOtp && !otp)}>
+          <Btn
+            onClick={submit}
+            disabled={busy || !email || !password || !device || (needOtp && !otp)}
+          >
             {needOtp ? 'Verify' : 'Continue'}
           </Btn>
           <Btn

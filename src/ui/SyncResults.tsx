@@ -18,7 +18,9 @@ const List = ({ title, total, items }: { title: string; total: number; items: st
   ) : null;
 
 export default function SyncResults({ ctx, connId, go }: { ctx: UiCtx; connId?: string; go: Go }) {
-  const [state, setState] = useState<{ conn: Connection; report: RunReport | null } | null | 'none'>(null);
+  const [state, setState] = useState<
+    { conn: Connection; report: RunReport | null } | null | 'none'
+  >(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -30,10 +32,21 @@ export default function SyncResults({ ctx, connId, go }: { ctx: UiCtx; connId?: 
   }, []);
 
   const back = <Btn onClick={() => go({ name: 'list' })}>Back</Btn>;
-  if (error) return <div style={s.page}><div style={s.err}>{error}</div>{back}</div>;
+  if (error)
+    return (
+      <div style={s.page}>
+        <div style={s.err}>{error}</div>
+        {back}
+      </div>
+    );
   if (!state) return null;
   if (state === 'none' || !state.report) {
-    return <div style={s.page}><div style={s.muted}>No sync has run yet.</div>{back}</div>;
+    return (
+      <div style={s.page}>
+        <div style={s.muted}>No sync has run yet.</div>
+        {back}
+      </div>
+    );
   }
   const { conn, report: r } = state;
 
@@ -51,7 +64,8 @@ export default function SyncResults({ ctx, connId, go }: { ctx: UiCtx; connId?: 
         <div key={a.wsAccountId} style={s.card}>
           <strong>{a.name ?? a.wsAccountId}</strong>
           <div>
-            Fetched {a.fetched} · imported {a.imported} · duplicates {a.duplicates} · failed {a.failedTotal}
+            Fetched {a.fetched} · imported {a.imported} · duplicates {a.duplicates} · failed{' '}
+            {a.failedTotal}
           </div>
           {Object.keys(a.skipped).length > 0 && (
             <div>
@@ -61,10 +75,18 @@ export default function SyncResults({ ctx, connId, go }: { ctx: UiCtx; connId?: 
                 .join(', ')}
             </div>
           )}
-          <List title="Failed" total={a.failedTotal} items={a.failed.map((f) => `${f.ref}: ${f.reason}`)} />
+          <List
+            title="Failed"
+            total={a.failedTotal}
+            items={a.failed.map((f) => `${f.ref}: ${f.reason}`)}
+          />
         </div>
       ))}
-      <List title="Accounts left out" total={r.skippedAccounts.length} items={r.skippedAccounts.map((x) => `${x.wsAccountId}: ${x.reason}`)} />
+      <List
+        title="Accounts left out"
+        total={r.skippedAccounts.length}
+        items={r.skippedAccounts.map((x) => `${x.wsAccountId}: ${x.reason}`)}
+      />
       <div>Transfers linked: {r.transfersLinked}</div>
       <List title="Unpaired transfers" total={r.unpairedTotal} items={r.unpaired} />
       <List title="Changed upstream" total={r.changedUpstreamTotal} items={r.changedUpstream} />

@@ -18,7 +18,12 @@ export async function reconcile(ctx: SyncCtx, connId: string): Promise<void> {
   if (accounts.length === 0) return;
 
   const positions = (await withSession(ctx, connId, (access) =>
-    fetchPositions(ctx, access, conn.identityId, accounts.map((a) => a.wsAccountId)),
+    fetchPositions(
+      ctx,
+      access,
+      conn.identityId,
+      accounts.map((a) => a.wsAccountId),
+    ),
   )) as unknown as WsPosition[];
 
   const ws = new Map<string, number>();

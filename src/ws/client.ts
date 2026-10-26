@@ -70,7 +70,8 @@ export async function wsRequest(ctx: Ctx, req: WsRequest): Promise<WsResponse> {
 
 export function detectCloudflare(resp: Pick<WsResponse, 'status' | 'headers' | 'body'>): boolean {
   if (![403, 429, 503].includes(resp.status)) return false;
-  const ct = Object.entries(resp.headers).find(([k]) => k.toLowerCase() === 'content-type')?.[1] ?? '';
+  const ct =
+    Object.entries(resp.headers).find(([k]) => k.toLowerCase() === 'content-type')?.[1] ?? '';
   return ct.includes('text/html') || resp.body.includes('error code: 1015');
 }
 
@@ -132,7 +133,13 @@ export function loginRaw(
   return tokenGrant(
     ctx,
     // skip_provision mirrors the web app's login body; the plan's read-only scope stays.
-    { grant_type: 'password', username: a.email, password: a.password, scope: SCOPE, skip_provision: true },
+    {
+      grant_type: 'password',
+      username: a.email,
+      password: a.password,
+      scope: SCOPE,
+      skip_provision: true,
+    },
     a.clientId,
     a.otp,
     a.otpClaim,
@@ -185,7 +192,10 @@ export type LoginResult =
   | { kind: 'turnstileRequired' }
   | { kind: 'blocked' }
   | { kind: 'error'; message: string; status?: number };
-export type RefreshResult = TokenOk | { kind: 'blocked' } | { kind: 'error'; message: string; status?: number };
+export type RefreshResult =
+  | TokenOk
+  | { kind: 'blocked' }
+  | { kind: 'error'; message: string; status?: number };
 
 const header = (h: Record<string, string>, name: string) =>
   Object.entries(h).find(([k]) => k.toLowerCase() === name)?.[1];
@@ -200,7 +210,11 @@ const deviceHeaders = (device: string, extra?: Record<string, string>) => ({
 function classify(p: Parsed, otpSent: boolean): LoginResult {
   if (detectCloudflare(p.resp)) return { kind: 'blocked' };
   const j = p.json;
-  if (p.status === 200 && typeof j?.access_token === 'string' && typeof j?.refresh_token === 'string') {
+  if (
+    p.status === 200 &&
+    typeof j?.access_token === 'string' &&
+    typeof j?.refresh_token === 'string'
+  ) {
     return {
       kind: 'ok',
       accessToken: j.access_token,
@@ -212,10 +226,16 @@ function classify(p: Parsed, otpSent: boolean): LoginResult {
   const err = j?.error;
   if (err === 'login_challenge_required') return { kind: 'deviceApprovalRequired' };
   const otp = header(p.resp.headers, 'x-wealthsimple-otp');
-  if (otp?.startsWith('required')) return { kind: 'otpRequired', method: /method=(\w+)/.exec(otp)?.[1] ?? 'unknown' };
-  if (otp?.startsWith('invalid') || (otpSent && err === 'invalid_grant')) return { kind: 'otpInvalid' };
+  if (otp?.startsWith('required'))
+    return { kind: 'otpRequired', method: /method=(\w+)/.exec(otp)?.[1] ?? 'unknown' };
+  if (otp?.startsWith('invalid') || (otpSent && err === 'invalid_grant'))
+    return { kind: 'otpInvalid' };
   if (typeof err === 'string' && err.includes('turnstile')) return { kind: 'turnstileRequired' };
-  return { kind: 'error', status: p.status, message: j?.error_description ?? err ?? `HTTP ${p.status}` };
+  return {
+    kind: 'error',
+    status: p.status,
+    message: j?.error_description ?? err ?? `HTTP ${p.status}`,
+  };
 }
 
 async function grant(call: () => Promise<Parsed>, otpSent: boolean): Promise<LoginResult> {
@@ -228,13 +248,26 @@ async function grant(call: () => Promise<Parsed>, otpSent: boolean): Promise<Log
 
 export function login(
   ctx: Ctx,
-  a: { email: string; password: string; device: string; otp?: string; rememberClaim?: string; clientId?: string },
+  a: {
+    email: string;
+    password: string;
+    device: string;
+    otp?: string;
+    rememberClaim?: string;
+    clientId?: string;
+  },
 ): Promise<LoginResult> {
   return grant(
     () =>
       tokenGrant(
         ctx,
-        { grant_type: 'password', username: a.email, password: a.password, scope: SCOPE, skip_provision: true },
+        {
+          grant_type: 'password',
+          username: a.email,
+          password: a.password,
+          scope: SCOPE,
+          skip_provision: true,
+        },
         a.clientId,
         a.otp,
         undefined,
@@ -245,7 +278,12 @@ export function login(
   );
 }
 
-export async function refresh(ctx: Ctx, refreshToken: string, device: string, clientId?: string): Promise<RefreshResult> {
+export async function refresh(
+  ctx: Ctx,
+  refreshToken: string,
+  device: string,
+  clientId?: string,
+): Promise<RefreshResult> {
   const r = await grant(
     () =>
       tokenGrant(
@@ -271,7 +309,13 @@ let lastCall = 0;
 // Serialises every GraphQL call in the module, across connections.
 let chain: Promise<unknown> = Promise.resolve();
 
-async function gqlOnce(ctx: Ctx, access: string, op: string, query: string, vars: Record<string, unknown>) {
+async function gqlOnce(
+  ctx: Ctx,
+  access: string,
+  op: string,
+  query: string,
+  vars: Record<string, unknown>,
+) {
   for (let attempt = 0; ; attempt++) {
     const wait = lastCall + MIN_GAP_MS - Date.now();
     if (wait > 0) await sleep(wait);
@@ -290,7 +334,8 @@ async function gqlOnce(ctx: Ctx, access: string, op: string, query: string, vars
     }
     const errors = p.json?.errors;
     if (Array.isArray(errors) && errors.length) {
-      if (errors.some((e: any) => e?.extensions?.code === 'UNAUTHENTICATED')) throw new UnauthenticatedError();
+      if (errors.some((e: any) => e?.extensions?.code === 'UNAUTHENTICATED'))
+        throw new UnauthenticatedError();
       throw new ApiChangedError();
     }
     if (p.status === 401) throw new UnauthenticatedError();

@@ -11,9 +11,17 @@ describe('detectCloudflare', () => {
     expect(detectCloudflare({ status: 429, headers: {}, body: 'error code: 1015' })).toBe(true);
   });
   it('ignores JSON errors, other statuses and header case', () => {
-    expect(detectCloudflare({ status: 403, headers: { 'content-type': 'application/json' }, body: '{}' })).toBe(false);
+    expect(
+      detectCloudflare({
+        status: 403,
+        headers: { 'content-type': 'application/json' },
+        body: '{}',
+      }),
+    ).toBe(false);
     expect(detectCloudflare({ status: 200, headers: html, body: '<html>' })).toBe(false);
-    expect(detectCloudflare({ status: 503, headers: { 'Content-Type': 'text/html' }, body: '' })).toBe(true);
+    expect(
+      detectCloudflare({ status: 503, headers: { 'Content-Type': 'text/html' }, body: '' }),
+    ).toBe(true);
   });
 });
 

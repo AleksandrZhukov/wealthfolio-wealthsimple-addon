@@ -40,12 +40,24 @@ async function pages(
 }
 
 export const fetchAccounts = (ctx: Ctx, access: string, identityId: string) =>
-  pages(ctx, access, 'FetchAllAccountFinancials', FETCH_ALL_ACCOUNT_FINANCIALS, { identityId, pageSize: 25 }, (d) => d.identity?.accounts);
+  pages(
+    ctx,
+    access,
+    'FetchAllAccountFinancials',
+    FETCH_ALL_ACCOUNT_FINANCIALS,
+    { identityId, pageSize: 25 },
+    (d) => d.identity?.accounts,
+  );
 
 export function fetchActivities(
   ctx: Ctx,
   access: string,
-  a: { accountIds: string[]; startDate: string; endDate?: string; onPage?: (n: number, rows: number) => void },
+  a: {
+    accountIds: string[];
+    startDate: string;
+    endDate?: string;
+    onPage?: (n: number, rows: number) => void;
+  },
 ) {
   // Tomorrow, so rows from today are not cut off near a timezone boundary.
   const endDate = a.endDate ?? new Date(Date.now() + 86_400_000).toISOString();
@@ -65,21 +77,40 @@ export function fetchActivities(
 }
 
 export async function fetchSecurity(ctx: Ctx, access: string, securityId: string): Promise<WsNode> {
-  const node = (await gql(ctx, access, 'FetchSecurityMarketData', FETCH_SECURITY_MARKET_DATA, { id: securityId })).security;
+  const node = (
+    await gql(ctx, access, 'FetchSecurityMarketData', FETCH_SECURITY_MARKET_DATA, {
+      id: securityId,
+    })
+  ).security;
   if (!node) throw new ApiChangedError();
   return node;
 }
 
-export async function fetchSplitChildren(ctx: Ctx, access: string, activityCanonicalId: string): Promise<WsNode[]> {
-  const data = await gql(ctx, access, 'FetchCorporateActionChildActivities', FETCH_CORPORATE_ACTION_CHILD_ACTIVITIES, {
-    activityCanonicalId,
-  });
+export async function fetchSplitChildren(
+  ctx: Ctx,
+  access: string,
+  activityCanonicalId: string,
+): Promise<WsNode[]> {
+  const data = await gql(
+    ctx,
+    access,
+    'FetchCorporateActionChildActivities',
+    FETCH_CORPORATE_ACTION_CHILD_ACTIVITIES,
+    {
+      activityCanonicalId,
+    },
+  );
   const nodes = data.corporateActionChildActivities?.nodes;
   if (!Array.isArray(nodes)) throw new ApiChangedError();
   return nodes;
 }
 
-export const fetchPositions = (ctx: Ctx, access: string, identityId: string, accountIds: string[]) =>
+export const fetchPositions = (
+  ctx: Ctx,
+  access: string,
+  identityId: string,
+  accountIds: string[],
+) =>
   pages(
     ctx,
     access,

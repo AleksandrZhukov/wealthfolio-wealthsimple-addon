@@ -12,7 +12,10 @@ function bundle(env: Record<string, string>) {
   const out = mkdtempSync(join(tmpdir(), 'ws-addon-'));
   const base = { ...process.env };
   delete base.VITE_WS_DIAG;
-  execSync(`npx vite build --outDir ${out} --emptyOutDir`, { env: { ...base, NODE_ENV: 'production', ...env }, stdio: 'pipe' });
+  execSync(`npx vite build --outDir ${out} --emptyOutDir`, {
+    env: { ...base, NODE_ENV: 'production', ...env },
+    stdio: 'pipe',
+  });
   return readFileSync(join(out, 'addon.js'), 'utf8');
 }
 

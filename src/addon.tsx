@@ -28,13 +28,24 @@ export async function enable(ctx: AddonContext) {
   const connections = await getConnections(sctx);
   await clearStaleAccessSecrets(sctx, connections);
   // A run killed with the iframe leaves `syncing` behind.
-  for (const c of connections) if (c.status === 'syncing') await updateConnection(sctx, c.id, { status: 'ok' });
+  for (const c of connections)
+    if (c.status === 'syncing') await updateConnection(sctx, c.id, { status: 'ok' });
 
   ctx.router.add({ id: 'main', path: PATH, component: () => <App ctx={sctx} /> });
   if (DIAG) {
-    ctx.router.add({ id: 'diagnostics', path: `${PATH}/diagnostics`, component: () => <DiagnosticsPage ctx={sctx} /> });
+    ctx.router.add({
+      id: 'diagnostics',
+      path: `${PATH}/diagnostics`,
+      component: () => <DiagnosticsPage ctx={sctx} />,
+    });
   }
-  const item = ctx.sidebar.addItem({ id: 'wealthsimple-sync', label: 'Wealthsimple Sync', icon: 'bank', route: PATH, order: 150 });
+  const item = ctx.sidebar.addItem({
+    id: 'wealthsimple-sync',
+    label: 'Wealthsimple Sync',
+    icon: 'bank',
+    route: PATH,
+    order: 150,
+  });
 
   const stop = startScheduler({
     intervalHours: async () => (await getSettings(sctx)).syncIntervalHours,
@@ -55,7 +66,9 @@ export async function enable(ctx: AddonContext) {
     .onUpdateComplete(() => {
       for (const id of [...reconcilePending]) {
         reconcilePending.delete(id);
-        reconcile(sctx, id).catch((e) => api.logger.error(`Position check failed: ${e instanceof Error ? e.message : e}`));
+        reconcile(sctx, id).catch((e) =>
+          api.logger.error(`Position check failed: ${e instanceof Error ? e.message : e}`),
+        );
       }
     })
     .then((u) => (disabled ? u() : (unlisten = u)));

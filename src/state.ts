@@ -95,17 +95,20 @@ async function load<T>(ctx: StateCtx, key: string): Promise<T | null> {
   const v = await ctx.api.storage.get(key);
   return v == null ? null : (JSON.parse(v) as T);
 }
-const save = (ctx: StateCtx, key: string, value: unknown) => ctx.api.storage.set(key, JSON.stringify(value));
+const save = (ctx: StateCtx, key: string, value: unknown) =>
+  ctx.api.storage.set(key, JSON.stringify(value));
 
 export const getSchemaVersion = (ctx: StateCtx) => load<number>(ctx, K.schemaVersion);
 export const setSchemaVersion = (ctx: StateCtx, v: number) => save(ctx, K.schemaVersion, v);
 
-export const getConnections = async (ctx: StateCtx) => (await load<Connection[]>(ctx, K.connections)) ?? [];
+export const getConnections = async (ctx: StateCtx) =>
+  (await load<Connection[]>(ctx, K.connections)) ?? [];
 export const setConnections = (ctx: StateCtx, v: Connection[]) => save(ctx, K.connections, v);
 
 export const getAccounts = async (ctx: StateCtx, connId: string) =>
   (await load<SelectedAccount[]>(ctx, K.accounts(connId))) ?? [];
-export const setAccounts = (ctx: StateCtx, connId: string, v: SelectedAccount[]) => save(ctx, K.accounts(connId), v);
+export const setAccounts = (ctx: StateCtx, connId: string, v: SelectedAccount[]) =>
+  save(ctx, K.accounts(connId), v);
 
 export const getCursor = (ctx: StateCtx, connId: string, wsAccountId: string) =>
   load<Cursor>(ctx, K.cursor(connId, wsAccountId));
@@ -116,10 +119,13 @@ export const deleteCursor = (ctx: StateCtx, connId: string, wsAccountId: string)
 
 export const getPending = async (ctx: StateCtx, connId: string) =>
   (await load<PendingRow[]>(ctx, K.pending(connId))) ?? [];
-export const setPending = (ctx: StateCtx, connId: string, v: PendingRow[]) => save(ctx, K.pending(connId), v);
+export const setPending = (ctx: StateCtx, connId: string, v: PendingRow[]) =>
+  save(ctx, K.pending(connId), v);
 
-export const getSecurity = (ctx: StateCtx, securityId: string) => load<SecurityInfo>(ctx, K.sec(securityId));
-export const setSecurity = (ctx: StateCtx, securityId: string, v: SecurityInfo) => save(ctx, K.sec(securityId), v);
+export const getSecurity = (ctx: StateCtx, securityId: string) =>
+  load<SecurityInfo>(ctx, K.sec(securityId));
+export const setSecurity = (ctx: StateCtx, securityId: string, v: SecurityInfo) =>
+  save(ctx, K.sec(securityId), v);
 
 export const getRun = (ctx: StateCtx, connId: string) => load<RunReport>(ctx, K.run(connId));
 export const setRun = (ctx: StateCtx, connId: string, v: RunReport) => save(ctx, K.run(connId), v);
@@ -143,7 +149,10 @@ export const updateConnection = (ctx: StateCtx, connId: string, patch: Partial<C
   withLock(connectionsLock, async () => {
     const all = await getConnections(ctx);
     if (all.some((c) => c.id === connId)) {
-      await setConnections(ctx, all.map((c) => (c.id === connId ? { ...c, ...patch } : c)));
+      await setConnections(
+        ctx,
+        all.map((c) => (c.id === connId ? { ...c, ...patch } : c)),
+      );
     }
   });
 
@@ -156,11 +165,17 @@ export async function deleteConnectionState(ctx: StateCtx, connId: string): Prom
   await ctx.api.storage.delete(K.run(connId));
   for (const kind of SECRET_KINDS) await deleteSecret(ctx, connId, kind);
   await withLock(connectionsLock, async () =>
-    setConnections(ctx, (await getConnections(ctx)).filter((c) => c.id !== connId)),
+    setConnections(
+      ctx,
+      (await getConnections(ctx)).filter((c) => c.id !== connId),
+    ),
   );
 }
 
 // `finally` does not run when the host kills the iframe mid-sync, so enable() calls this first.
-export async function clearStaleAccessSecrets(ctx: StateCtx, connections: Connection[]): Promise<void> {
+export async function clearStaleAccessSecrets(
+  ctx: StateCtx,
+  connections: Connection[],
+): Promise<void> {
   for (const c of connections) await deleteSecret(ctx, c.id, 'access');
 }

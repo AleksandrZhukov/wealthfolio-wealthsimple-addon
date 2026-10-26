@@ -49,11 +49,19 @@ async function openSession(ctx: SessionCtx, connId: string): Promise<void> {
     await setSecret(ctx, connId, 'access', r.accessToken);
   } catch (e) {
     // WS may already have retired the old token, so a lost new one cannot be recovered.
-    return needsLogin(ctx, connId, e instanceof Error ? e.message : 'Could not store the refresh token');
+    return needsLogin(
+      ctx,
+      connId,
+      e instanceof Error ? e.message : 'Could not store the refresh token',
+    );
   }
 }
 
-export function withSession<T>(ctx: SessionCtx, connId: string, fn: (accessSecretKey: string) => Promise<T>): Promise<T> {
+export function withSession<T>(
+  ctx: SessionCtx,
+  connId: string,
+  fn: (accessSecretKey: string) => Promise<T>,
+): Promise<T> {
   return withLock(lockFor(connId), async () => {
     const accessKey = `ws.${connId}.access`;
     try {
@@ -79,7 +87,14 @@ export type AddResult = Exclude<LoginResult, { kind: 'ok' }> | { kind: 'ok'; ide
 
 export async function addOrRelogin(
   ctx: SessionCtx,
-  a: { connId: string; email: string; password: string; otp?: string; device: string; clientIdOverride?: string },
+  a: {
+    connId: string;
+    email: string;
+    password: string;
+    otp?: string;
+    device: string;
+    clientIdOverride?: string;
+  },
 ): Promise<AddResult> {
   const r = await login(ctx, {
     email: a.email,
@@ -101,7 +116,8 @@ export async function addOrRelogin(
   } finally {
     await deleteSecret(ctx, a.connId, 'access');
   }
-  if (typeof identityId !== 'string') return { kind: 'error', message: 'Could not read the Wealthsimple identity' };
+  if (typeof identityId !== 'string')
+    return { kind: 'error', message: 'Could not read the Wealthsimple identity' };
 
   await setSecret(ctx, a.connId, 'refresh', r.refreshToken);
   await setSecret(ctx, a.connId, 'device', a.device);

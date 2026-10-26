@@ -6,7 +6,11 @@ import { resolveSecurity } from './securities';
 const ws = vi.hoisted(() => ({ fetchSecurity: vi.fn() }));
 vi.mock('../ws/api', () => ws);
 
-const node = { securityType: 'EXCHANGE_TRADED_FUND', stock: { symbol: 'VDY', primaryMic: 'XTSE', name: 'Vanguard' }, fundamentals: { currency: 'CAD' } };
+const node = {
+  securityType: 'EXCHANGE_TRADED_FUND',
+  stock: { symbol: 'VDY', primaryMic: 'XTSE', name: 'Vanguard' },
+  fundamentals: { currency: 'CAD' },
+};
 
 describe('resolveSecurity', () => {
   beforeEach(() => ws.fetchSecurity.mockReset());
@@ -25,7 +29,14 @@ describe('resolveSecurity', () => {
     const { ctx, storage } = fakeCtx(() => ({}));
     await resolveSecurity(ctx, 'k', 'security-test0001');
     const cached = (await getSecurity(ctx, 'security-test0001'))!;
-    const stale = (days: number) => storage.set('sec.security-test0001', JSON.stringify({ ...cached, fetchedAt: new Date(Date.now() - days * 86_400_000).toISOString() }));
+    const stale = (days: number) =>
+      storage.set(
+        'sec.security-test0001',
+        JSON.stringify({
+          ...cached,
+          fetchedAt: new Date(Date.now() - days * 86_400_000).toISOString(),
+        }),
+      );
     await stale(29);
     await resolveSecurity(ctx, 'k', 'security-test0001');
     expect(ws.fetchSecurity).toHaveBeenCalledTimes(1);

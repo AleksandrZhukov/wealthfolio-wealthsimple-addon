@@ -12,18 +12,31 @@ import {
   setRun,
   updateConnection,
   type PendingRow,
-  type RunReport, getSettings, setSettings } from '../state';
+  type RunReport,
+  getSettings,
+  setSettings,
+} from '../state';
 import { fetchAccounts, fetchActivities, fetchSplitChildren } from '../ws/api';
 import { ApiChangedError, BlockedError, NeedsLoginError } from '../ws/errors';
 import { syncAllLock, withSession } from '../ws/session';
 import type { WsAccount, WsActivity, WsSplitChild } from '../ws/types';
 import { ensureWfAccounts, type SkippedAccount } from './accounts';
-import { mapActivity, type MappedRow, type ResolvedSecurity, SOURCE_SYSTEM, tagFromSourceRecordId, wsTag } from './map-activity';
+import {
+  mapActivity,
+  type MappedRow,
+  type ResolvedSecurity,
+  SOURCE_SYSTEM,
+  tagFromSourceRecordId,
+  wsTag,
+} from './map-activity';
 import { resolveSecurity } from './securities';
 import { detectPairs } from './transfers';
 
 export type SyncCtx = {
-  api: Pick<AddonContext['api'], 'network' | 'secrets' | 'storage' | 'accounts' | 'activities' | 'portfolio'>;
+  api: Pick<
+    AddonContext['api'],
+    'network' | 'secrets' | 'storage' | 'accounts' | 'activities' | 'portfolio'
+  >;
 };
 export interface RunOpts {
   full?: boolean;
@@ -42,13 +55,14 @@ export const progress = new Map<string, string>();
 const locks = new Map<string, AsyncLock>();
 const lockFor = (id: string) => locks.get(id) ?? (locks.set(id, new AsyncLock()), locks.get(id)!);
 
-const cap = <T,>(xs: T[]) => xs.slice(0, CAP);
+const cap = <T>(xs: T[]) => xs.slice(0, CAP);
 // Messages come from our own errors or the host; keep them short.
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e)).slice(0, 300);
 // One dedup key per stored row: from `sourceRecordId` on a patched host, else from the comment tag.
 // Rows imported by early builds carry the raw canonical id in the tag; normalise them to the hashed form.
 export const tagsOf = (a: ActivityDetails) => {
-  if (a.sourceSystem === SOURCE_SYSTEM && a.sourceRecordId) return [tagFromSourceRecordId(a.sourceRecordId)];
+  if (a.sourceSystem === SOURCE_SYSTEM && a.sourceRecordId)
+    return [tagFromSourceRecordId(a.sourceRecordId)];
   return [...(a.comment ?? '').matchAll(TAG)].map((m) => {
     const [id, sfx] = m[1].split('#');
     return id.includes('-') ? wsTag(id, sfx ? `#${sfx}` : '') : `[WS ${m[1]}]`;
@@ -115,7 +129,9 @@ export function runSync(ctx: SyncCtx, connId: string, opts: RunOpts = {}): Promi
       report.error = messageOf(e);
       // The session already stored needsLogin; Blocked/ApiChanged are not retried here.
       status = e instanceof NeedsLoginError ? 'needsLogin' : 'error';
-      if (!(e instanceof NeedsLoginError || e instanceof BlockedError || e instanceof ApiChangedError)) {
+      if (
+        !(e instanceof NeedsLoginError || e instanceof BlockedError || e instanceof ApiChangedError)
+      ) {
         report.error = `Sync failed: ${report.error}`;
       }
     } finally {
@@ -123,14 +139,24 @@ export function runSync(ctx: SyncCtx, connId: string, opts: RunOpts = {}): Promi
     }
     report.finishedAt = new Date().toISOString();
     // lastSyncAt also marks failed attempts, so the scheduler cooldown prevents a retry storm.
-    await updateConnection(ctx, connId, { status, lastSyncAt: report.finishedAt, lastError: report.error });
+    await updateConnection(ctx, connId, {
+      status,
+      lastSyncAt: report.finishedAt,
+      lastError: report.error,
+    });
     await setRun(ctx, connId, report);
     if (!report.error) reconcilePending.add(connId);
     return report;
   });
 }
 
-async function sync(ctx: SyncCtx, connId: string, opts: RunOpts, report: RunReport, say: (m: string) => void) {
+async function sync(
+  ctx: SyncCtx,
+  connId: string,
+  opts: RunOpts,
+  report: RunReport,
+  say: (m: string) => void,
+) {
   const conn = (await getConnections(ctx)).find((c) => c.id === connId);
   if (!conn) throw new Error('Unknown connection');
   const selected = (await getAccounts(ctx, connId)).filter((a) => a.enabled);
@@ -149,14 +175,22 @@ async function sync(ctx: SyncCtx, connId: string, opts: RunOpts, report: RunRepo
   for (const a of selected) {
     const cur = await getCursor(ctx, connId, a.wsAccountId);
     const w = cur ? Math.max(fromMs, Date.parse(cur.lastOccurredAt) - 14 * DAY) : fromMs;
-    const oldest = Math.min(...pending.filter((p) => p.wsAccountId === a.wsAccountId).map((p) => Date.parse(p.occurredAt)));
+    const oldest = Math.min(
+      ...pending
+        .filter((p) => p.wsAccountId === a.wsAccountId)
+        .map((p) => Date.parse(p.occurredAt)),
+    );
     window.set(a.wsAccountId, w);
     start.set(a.wsAccountId, Math.min(w, oldest));
   }
 
   // ---- network phase: the access secret exists only inside this callback ----
   const fetched = await withSession(ctx, connId, async (access) => {
-    const wsAccounts = (await fetchAccounts(ctx, access, conn.identityId)) as unknown as WsAccount[];
+    const wsAccounts = (await fetchAccounts(
+      ctx,
+      access,
+      conn.identityId,
+    )) as unknown as WsAccount[];
     const nodes = (await fetchActivities(ctx, access, {
       accountIds: [...selectedIds],
       startDate: new Date(Math.min(...start.values())).toISOString(),
@@ -173,7 +207,10 @@ async function sync(ctx: SyncCtx, connId: string, opts: RunOpts, report: RunRepo
     const splits = new Map<string, WsSplitChild[]>();
     for (const n of done) {
       if (n.type === 'CORPORATE_ACTION' && n.subType === 'SUBDIVISION') {
-        splits.set(n.canonicalId, (await fetchSplitChildren(ctx, access, n.canonicalId)) as WsSplitChild[]);
+        splits.set(
+          n.canonicalId,
+          (await fetchSplitChildren(ctx, access, n.canonicalId)) as WsSplitChild[],
+        );
       }
     }
     return { wsAccounts, nodes, done, securities, splits };
@@ -183,7 +220,15 @@ async function sync(ctx: SyncCtx, connId: string, opts: RunOpts, report: RunRepo
   const stat = new Map(
     selected.map((a) => [
       a.wsAccountId,
-      { wsAccountId: a.wsAccountId, fetched: 0, imported: 0, duplicates: 0, skipped: {} as Record<string, number>, failed: [] as { ref: string; reason: string }[], failedTotal: 0 },
+      {
+        wsAccountId: a.wsAccountId,
+        fetched: 0,
+        imported: 0,
+        duplicates: 0,
+        skipped: {} as Record<string, number>,
+        failed: [] as { ref: string; reason: string }[],
+        failedTotal: 0,
+      },
     ]),
   );
   for (const n of fetched.nodes) {
@@ -196,7 +241,12 @@ async function sync(ctx: SyncCtx, connId: string, opts: RunOpts, report: RunRepo
     s.failedTotal++;
     if (s.failed.length < CAP) s.failed.push({ ref, reason });
     if (!failures.some((f) => f.canonicalId === ws.canonicalId)) {
-      failures.push({ canonicalId: ws.canonicalId, wsAccountId: ws.accountId, occurredAt: ws.occurredAt, reason });
+      failures.push({
+        canonicalId: ws.canonicalId,
+        wsAccountId: ws.accountId,
+        occurredAt: ws.occurredAt,
+        reason,
+      });
     }
   };
 
@@ -205,11 +255,12 @@ async function sync(ctx: SyncCtx, connId: string, opts: RunOpts, report: RunRepo
   for (const a of fetched.done) {
     const s = stat.get(a.accountId);
     if (!s) continue;
-    if (Date.parse(a.occurredAt) < window.get(a.accountId)! && !pendingIds.has(a.canonicalId)) continue;
+    if (Date.parse(a.occurredAt) < window.get(a.accountId)! && !pendingIds.has(a.canonicalId))
+      continue;
     const r = mapActivity(a, {
       wfAccountId: a.accountId,
       accountCurrency: currencyOf.get(a.accountId) ?? a.currency ?? 'CAD',
-      security: a.securityId ? fetched.securities.get(a.securityId) ?? undefined : undefined,
+      security: a.securityId ? (fetched.securities.get(a.securityId) ?? undefined) : undefined,
       splitChildren: fetched.splits.get(a.canonicalId),
     });
     if ('skip' in r) {
@@ -218,7 +269,9 @@ async function sync(ctx: SyncCtx, connId: string, opts: RunOpts, report: RunRepo
     } else rows.push(...r);
   }
 
-  const { pairs, unpaired } = detectPairs(rows, { accountIdByWs: new Map([...selectedIds].map((id) => [id, id])) });
+  const { pairs, unpaired } = detectPairs(rows, {
+    accountIdByWs: new Map([...selectedIds].map((id) => [id, id])),
+  });
   // A shared group id lets a patched host link the pair at import; the link pass below still verifies.
   const byTag = new Map(rows.map((r) => [r.tag, r]));
   for (const p of pairs) {
@@ -233,7 +286,14 @@ async function sync(ctx: SyncCtx, connId: string, opts: RunOpts, report: RunRepo
   const wsWithRows = new Set(rows.map((r) => r.ws.accountId));
   const skippedAccounts: SkippedAccount[] = [];
   say('Matching Wealthfolio accounts');
-  const wfIds = await ensureWfAccounts(ctx, conn, selected, fetched.wsAccounts, wsWithRows, skippedAccounts);
+  const wfIds = await ensureWfAccounts(
+    ctx,
+    conn,
+    selected,
+    fetched.wsAccounts,
+    wsWithRows,
+    skippedAccounts,
+  );
   report.skippedAccounts = skippedAccounts;
   const usable = rows.filter((r) => wfIds.has(r.ws.accountId));
   for (const r of usable) r.row.accountId = wfIds.get(r.ws.accountId)!;
@@ -244,14 +304,17 @@ async function sync(ctx: SyncCtx, connId: string, opts: RunOpts, report: RunRepo
     settings.hostSourceFields = await probeSourceFields(ctx);
     if (settings.hostSourceFields !== undefined) await setSettings(ctx, settings);
   }
-  if (settings.hostSourceFields) for (const r of usable) r.row.comment = r.row.comment!.replace(` ${r.tag}`, '');
+  if (settings.hostSourceFields)
+    for (const r of usable) r.row.comment = r.row.comment!.replace(` ${r.tag}`, '');
 
   // ---- dedup by tag ----
   const affected = [...new Set(usable.map((r) => r.row.accountId))];
   const existing = new Map<string, ActivityDetails>();
   const load = async () => {
     existing.clear();
-    for (const id of affected) for (const d of await ctx.api.activities.getAll(id)) for (const t of tagsOf(d)) existing.set(t, d);
+    for (const id of affected)
+      for (const d of await ctx.api.activities.getAll(id))
+        for (const t of tagsOf(d)) existing.set(t, d);
   };
   say(`Checking ${usable.length} rows for duplicates`);
   await load();
@@ -264,7 +327,8 @@ async function sync(ctx: SyncCtx, connId: string, opts: RunOpts, report: RunRepo
       continue;
     }
     stat.get(r.ws.accountId)!.duplicates++;
-    const differs = (a: unknown, b: string | null) => a != null && b != null && Number(a) !== Number(b);
+    const differs = (a: unknown, b: string | null) =>
+      a != null && b != null && Number(a) !== Number(b);
     if (differs(r.row.amount, have.amount) || differs(r.row.quantity, have.quantity)) {
       changed++;
       if (report.changedUpstream.length < CAP) report.changedUpstream.push(r.tag);
@@ -274,17 +338,33 @@ async function sync(ctx: SyncCtx, connId: string, opts: RunOpts, report: RunRepo
 
   // ---- import ----
   say(fresh.length ? `Importing ${fresh.length} new rows` : 'Nothing new to import');
-  const res = await importValidated(ctx.api.activities, fresh.map((r) => r.row));
+  const res = await importValidated(
+    ctx.api.activities,
+    fresh.map((r) => r.row),
+  );
   await load();
   const reasonByTag = new Map<string, string>();
   for (const bad of res.invalidRows) {
-    const t = bad.sourceRecordId ? tagFromSourceRecordId(bad.sourceRecordId) : [...(bad.comment ?? '').matchAll(TAG)].map((m) => `[WS ${m[1]}]`)[0];
-    if (t) reasonByTag.set(t, Object.values(bad.errors ?? {}).flat().join('; ') || 'validation failed');
+    const t = bad.sourceRecordId
+      ? tagFromSourceRecordId(bad.sourceRecordId)
+      : [...(bad.comment ?? '').matchAll(TAG)].map((m) => `[WS ${m[1]}]`)[0];
+    if (t)
+      reasonByTag.set(
+        t,
+        Object.values(bad.errors ?? {})
+          .flat()
+          .join('; ') || 'validation failed',
+      );
   }
   for (const r of fresh) {
     if (existing.has(r.tag)) {
       stat.get(r.ws.accountId)!.imported++;
-    } else failRow(r.ws, r.tag, reasonByTag.get(r.tag) ?? (res.errors.slice(0, 3).join('; ') || 'not imported'));
+    } else
+      failRow(
+        r.ws,
+        r.tag,
+        reasonByTag.get(r.tag) ?? (res.errors.slice(0, 3).join('; ') || 'not imported'),
+      );
   }
 
   // ---- link pass ----
@@ -319,20 +399,35 @@ async function sync(ctx: SyncCtx, connId: string, opts: RunOpts, report: RunRepo
   for (const a of selected) {
     const s = stat.get(a.wsAccountId)!;
     if (!wfIds.has(a.wsAccountId) && wsWithRows.has(a.wsAccountId)) continue; // not synced: keep the cursor
-    const failedIds = new Set(failures.filter((f) => f.wsAccountId === a.wsAccountId).map((f) => f.canonicalId));
+    const failedIds = new Set(
+      failures.filter((f) => f.wsAccountId === a.wsAccountId).map((f) => f.canonicalId),
+    );
     const times = fetched.done
-      .filter((n) => n.accountId === a.wsAccountId && !failedIds.has(n.canonicalId) && Date.parse(n.occurredAt) >= window.get(a.wsAccountId)!)
+      .filter(
+        (n) =>
+          n.accountId === a.wsAccountId &&
+          !failedIds.has(n.canonicalId) &&
+          Date.parse(n.occurredAt) >= window.get(a.wsAccountId)!,
+      )
       .map((n) => Date.parse(n.occurredAt));
     const cur = await getCursor(ctx, connId, a.wsAccountId);
     let next = Math.max(cur ? Date.parse(cur.lastOccurredAt) : 0, ...times);
-    const oldestFail = Math.min(...allPending.filter((p) => p.wsAccountId === a.wsAccountId).map((p) => Date.parse(p.occurredAt)));
+    const oldestFail = Math.min(
+      ...allPending
+        .filter((p) => p.wsAccountId === a.wsAccountId)
+        .map((p) => Date.parse(p.occurredAt)),
+    );
     next = Math.min(next, oldestFail);
-    if (next > 0 && Number.isFinite(next)) await setCursor(ctx, connId, a.wsAccountId, { lastOccurredAt: new Date(next).toISOString() });
+    if (next > 0 && Number.isFinite(next))
+      await setCursor(ctx, connId, a.wsAccountId, { lastOccurredAt: new Date(next).toISOString() });
     s.skipped = capKeys(s.skipped);
   }
 
   const names = new Map(fetched.wsAccounts.map((a) => [a.id, a.nickname ?? a.unifiedAccountType]));
-  report.accounts = [...stat.values()].map((s) => ({ ...s, name: names.get(s.wsAccountId) ?? undefined }));
+  report.accounts = [...stat.values()].map((s) => ({
+    ...s,
+    name: names.get(s.wsAccountId) ?? undefined,
+  }));
 }
 
 /** Runs every connection one after another; a failing connection does not stop the rest. */

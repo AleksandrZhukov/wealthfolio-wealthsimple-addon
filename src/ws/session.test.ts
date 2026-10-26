@@ -5,8 +5,16 @@ import { addOrRelogin, withSession } from './session';
 import { fakeCtx, json, type FakeRes } from './test-helpers';
 
 const C = 'c0000000-0000-4000-8000-000000000001';
-const conn: Connection = { id: C, name: 'Alex', email: 'user@example.com', identityId: 'identity-test0001', syncFrom: '2025-01-01', status: 'ok' };
-const tokens = (n: number) => json({ access_token: `at${n}`, refresh_token: `rt${n}`, expires_in: 1800 });
+const conn: Connection = {
+  id: C,
+  name: 'Alex',
+  email: 'user@example.com',
+  identityId: 'identity-test0001',
+  syncFrom: '2025-01-01',
+  status: 'ok',
+};
+const tokens = (n: number) =>
+  json({ access_token: `at${n}`, refresh_token: `rt${n}`, expires_in: 1800 });
 
 async function setup(handler: (req: any, n: number) => FakeRes | Promise<FakeRes>) {
   let n = 0;
@@ -35,7 +43,9 @@ describe('withSession', () => {
 
   it('deletes the access secret even when fn throws, and rethrows', async () => {
     const s = await setup((_r, n) => tokens(n));
-    await expect(withSession(s.ctx, C, async () => Promise.reject(new Error('sync failed')))).rejects.toThrow('sync failed');
+    await expect(
+      withSession(s.ctx, C, async () => Promise.reject(new Error('sync failed'))),
+    ).rejects.toThrow('sync failed');
     expect(s.secrets.m.has(secretKey(C, 'access'))).toBe(false);
     expect(await s.status()).toBe('ok');
   });
@@ -64,16 +74,26 @@ describe('withSession', () => {
     expect(calls).toBe(2);
     expect(s.refreshes()).toBe(2);
     expect(await s.status()).toBe('needsLogin');
-    expect([...s.secrets.m.keys()].sort()).toEqual([secretKey(C, 'device'), secretKey(C, 'otpclaim')]);
+    expect([...s.secrets.m.keys()].sort()).toEqual([
+      secretKey(C, 'device'),
+      secretKey(C, 'otpclaim'),
+    ]);
   });
 
   it('refresh invalid_grant: needsLogin, refresh+access deleted, device and claim kept, fn not run', async () => {
-    const s = await setup(() => json({ error: 'invalid_grant', error_description: 'expired' }, 401));
+    const s = await setup(() =>
+      json({ error: 'invalid_grant', error_description: 'expired' }, 401),
+    );
     let ran = false;
-    await expect(withSession(s.ctx, C, async () => (ran = true))).rejects.toBeInstanceOf(NeedsLoginError);
+    await expect(withSession(s.ctx, C, async () => (ran = true))).rejects.toBeInstanceOf(
+      NeedsLoginError,
+    );
     expect(ran).toBe(false);
     expect(await s.status()).toBe('needsLogin');
-    expect([...s.secrets.m.keys()].sort()).toEqual([secretKey(C, 'device'), secretKey(C, 'otpclaim')]);
+    expect([...s.secrets.m.keys()].sort()).toEqual([
+      secretKey(C, 'device'),
+      secretKey(C, 'otpclaim'),
+    ]);
   });
 
   it('a transient refresh failure keeps the secrets and the status', async () => {
@@ -120,11 +140,21 @@ describe('withSession', () => {
 
 describe('addOrRelogin', () => {
   const args = { connId: C, email: 'user@example.com', password: 'pw-secret', device: 'dev-1' };
-  const router = (login: FakeRes) => (req: any): FakeRes =>
-    req.url.endsWith('/token/info') ? json({ identity_canonical_id: 'identity-test0001' }) : login;
+  const router =
+    (login: FakeRes) =>
+    (req: any): FakeRes =>
+      req.url.endsWith('/token/info')
+        ? json({ identity_canonical_id: 'identity-test0001' })
+        : login;
 
   it('stores refresh, device and claim, returns the identity, and never stores the password', async () => {
-    const s = fakeCtx(router(json({ access_token: 'at1', refresh_token: 'rt1', expires_in: 1800 }, 200, { 'x-wealthsimple-otp-claim': 'claim-2' })));
+    const s = fakeCtx(
+      router(
+        json({ access_token: 'at1', refresh_token: 'rt1', expires_in: 1800 }, 200, {
+          'x-wealthsimple-otp-claim': 'claim-2',
+        }),
+      ),
+    );
     const r = await addOrRelogin(s.ctx, { ...args, otp: '123456' });
     expect(r).toEqual({ kind: 'ok', identityId: 'identity-test0001' });
     expect(s.secrets.m.get(secretKey(C, 'refresh'))).toBe('rt1');
@@ -136,7 +166,11 @@ describe('addOrRelogin', () => {
   });
 
   it('sends the stored remember-me claim and returns otpRequired without storing anything', async () => {
-    const s = fakeCtx(router(json({ error: 'invalid_grant' }, 401, { 'x-wealthsimple-otp': 'required; method=app' })));
+    const s = fakeCtx(
+      router(
+        json({ error: 'invalid_grant' }, 401, { 'x-wealthsimple-otp': 'required; method=app' }),
+      ),
+    );
     await s.secrets.set(secretKey(C, 'otpclaim'), 'claim-1');
     expect(await addOrRelogin(s.ctx, args)).toEqual({ kind: 'otpRequired', method: 'app' });
     expect(s.request.mock.calls[0][0].headers['x-wealthsimple-otp-claim']).toBe('claim-1');
@@ -144,8 +178,13 @@ describe('addOrRelogin', () => {
   });
 
   it('relogin resets a needsLogin connection to ok', async () => {
-    const s = fakeCtx(router(json({ access_token: 'at1', refresh_token: 'rt1', expires_in: 1800 })));
-    await s.storage.set('connections', JSON.stringify([{ ...conn, status: 'needsLogin', lastError: 'expired' }]));
+    const s = fakeCtx(
+      router(json({ access_token: 'at1', refresh_token: 'rt1', expires_in: 1800 })),
+    );
+    await s.storage.set(
+      'connections',
+      JSON.stringify([{ ...conn, status: 'needsLogin', lastError: 'expired' }]),
+    );
     await addOrRelogin(s.ctx, args);
     const c = (await getConnections(s.ctx))[0];
     expect(c.status).toBe('ok');
@@ -153,7 +192,11 @@ describe('addOrRelogin', () => {
   });
 
   it('a failed token/info leaves no secrets behind', async () => {
-    const s = fakeCtx((req) => (req.url.endsWith('/token/info') ? json({}, 500) : json({ access_token: 'at1', refresh_token: 'rt1', expires_in: 1 })));
+    const s = fakeCtx((req) =>
+      req.url.endsWith('/token/info')
+        ? json({}, 500)
+        : json({ access_token: 'at1', refresh_token: 'rt1', expires_in: 1 }),
+    );
     expect((await addOrRelogin(s.ctx, args)).kind).toBe('error');
     expect(s.secrets.m.size).toBe(0);
   });

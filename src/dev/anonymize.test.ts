@@ -9,7 +9,14 @@ it('anonymizes ids, emails, tokens and names consistently', () => {
         id: 'identity-AbC123',
         accounts: {
           edges: [
-            { node: { id: 'ca-real-9', nickname: 'My TFSA', currency: 'CAD', accountOwners: [{ identityId: 'identity-AbC123' }] } },
+            {
+              node: {
+                id: 'ca-real-9',
+                nickname: 'My TFSA',
+                currency: 'CAD',
+                accountOwners: [{ identityId: 'identity-AbC123' }],
+              },
+            },
           ],
         },
       },
@@ -51,5 +58,7 @@ it('anonymizes ids, emails, tokens and names consistently', () => {
   const node = activities.data.activityFeedItems.edges[0].node;
   expect(node.accountId).toBe(accounts.data.identity.accounts.edges[0].node.id);
   expect(accounts.data.identity.accounts.edges[0].node.nickname).toBe('Account 1');
-  expect(accounts.data.identity.accounts.edges[0].node.accountOwners[0].identityId).toBe(accounts.data.identity.id);
+  expect(accounts.data.identity.accounts.edges[0].node.accountOwners[0].identityId).toBe(
+    accounts.data.identity.id,
+  );
 });

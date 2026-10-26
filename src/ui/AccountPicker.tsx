@@ -1,5 +1,12 @@
 import { useEffect, useState } from 'react';
-import { getAccounts, getConnections, setAccounts, updateConnection, type Connection, type SelectedAccount } from '../state';
+import {
+  getAccounts,
+  getConnections,
+  setAccounts,
+  updateConnection,
+  type Connection,
+  type SelectedAccount,
+} from '../state';
 import { mapAccount } from '../sync/map-account';
 import { progress, runSync } from '../sync/run-sync';
 import { fetchAccounts } from '../ws/api';
@@ -13,7 +20,10 @@ interface Row {
 }
 
 const oldest = (rows: WsAccount[]) =>
-  rows.map((a) => a.createdAt?.slice(0, 10)).filter((d): d is string => !!d).sort()[0];
+  rows
+    .map((a) => a.createdAt?.slice(0, 10))
+    .filter((d): d is string => !!d)
+    .sort()[0];
 
 export default function AccountPicker({ ctx, connId, go }: { ctx: UiCtx; connId: string; go: Go }) {
   const [conn, setConn] = useState<Connection | null>(null);
@@ -29,20 +39,24 @@ export default function AccountPicker({ ctx, connId, go }: { ctx: UiCtx; connId:
       const c = all.find((x) => x.id === connId);
       if (!c) throw new Error('Unknown connection');
       const saved = await getAccounts(ctx, connId);
-      const ws = (await withSession(ctx, connId, (access) => fetchAccounts(ctx, access, c.identityId))) as unknown as WsAccount[];
+      const ws = (await withSession(ctx, connId, (access) =>
+        fetchAccounts(ctx, access, c.identityId),
+      )) as unknown as WsAccount[];
 
       // Joint accounts: another connection already maps this WS account.
       const owner = new Map<string, string>();
       for (const o of all.filter((x) => x.id !== connId)) {
-        for (const a of await getAccounts(ctx, o.id)) if (a.enabled) owner.set(a.wsAccountId, o.name);
+        for (const a of await getAccounts(ctx, o.id))
+          if (a.enabled) owner.set(a.wsAccountId, o.name);
       }
       const rs: Row[] = ws.map((a) => ({
         ws: a,
-        disabledReason: 'unsupported' in mapAccount(a, c.name, new Set())
-          ? 'Not supported yet'
-          : owner.has(a.id)
-            ? `Synced by ${owner.get(a.id)}`
-            : undefined,
+        disabledReason:
+          'unsupported' in mapAccount(a, c.name, new Set())
+            ? 'Not supported yet'
+            : owner.has(a.id)
+              ? `Synced by ${owner.get(a.id)}`
+              : undefined,
       }));
       const on = new Set(
         saved.length
@@ -52,7 +66,11 @@ export default function AccountPicker({ ctx, connId, go }: { ctx: UiCtx; connId:
       setConn(c);
       setRows(rs);
       setChecked(on);
-      setSyncFrom(saved.length ? c.syncFrom : (oldest(rs.filter((r) => on.has(r.ws.id)).map((r) => r.ws)) ?? c.syncFrom));
+      setSyncFrom(
+        saved.length
+          ? c.syncFrom
+          : (oldest(rs.filter((r) => on.has(r.ws.id)).map((r) => r.ws)) ?? c.syncFrom),
+      );
     })().catch((e) => setError(errText(e)));
   }, []);
 
@@ -98,13 +116,21 @@ export default function AccountPicker({ ctx, connId, go }: { ctx: UiCtx; connId:
     <div style={s.page}>
       <h2>Accounts: {conn.name}</h2>
       <label>
-        Sync from <input style={s.input} type="date" value={syncFrom} onChange={(e) => setSyncFrom(e.target.value)} />
+        Sync from{' '}
+        <input
+          style={s.input}
+          type="date"
+          value={syncFrom}
+          onChange={(e) => setSyncFrom(e.target.value)}
+        />
       </label>
       <table style={s.table}>
         <thead>
           <tr>
             {['', 'Account', 'Type', 'Currency', 'Status', ''].map((h, i) => (
-              <th key={i} style={s.cell}>{h}</th>
+              <th key={i} style={s.cell}>
+                {h}
+              </th>
             ))}
           </tr>
         </thead>
@@ -112,7 +138,12 @@ export default function AccountPicker({ ctx, connId, go }: { ctx: UiCtx; connId:
           {rows.map((r) => (
             <tr key={r.ws.id} style={{ opacity: r.disabledReason ? 0.55 : 1 }}>
               <td style={s.cell}>
-                <input type="checkbox" checked={checked.has(r.ws.id)} disabled={!!r.disabledReason} onChange={() => toggle(r.ws.id)} />
+                <input
+                  type="checkbox"
+                  checked={checked.has(r.ws.id)}
+                  disabled={!!r.disabledReason}
+                  onChange={() => toggle(r.ws.id)}
+                />
               </td>
               <td style={s.cell}>{r.ws.nickname || r.ws.id}</td>
               <td style={s.cell}>{r.ws.unifiedAccountType}</td>
@@ -125,7 +156,15 @@ export default function AccountPicker({ ctx, connId, go }: { ctx: UiCtx; connId:
       </table>
       {error && <div style={s.err}>{error}</div>}
       <div style={s.row}>
-        <Btn disabled={busy || progress.size > 0} onClick={act(async () => { await save(); go({ name: 'list' }); })}>Save</Btn>
+        <Btn
+          disabled={busy || progress.size > 0}
+          onClick={act(async () => {
+            await save();
+            go({ name: 'list' });
+          })}
+        >
+          Save
+        </Btn>
         <Btn
           disabled={busy || progress.size > 0}
           onClick={act(async () => {

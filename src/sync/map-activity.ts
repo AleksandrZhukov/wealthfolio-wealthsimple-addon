@@ -41,23 +41,35 @@ export interface Skip {
 
 /** Every (type, subType) that can produce rows; `'*'` is the fallback for any other subType. */
 export const MAPPED_TYPES: ReadonlyArray<[string, string]> = [
-  ['DIY_BUY', '*'], ['MANAGED_BUY', '*'], ['CRYPTO_BUY', '*'], ['NEW_ISSUE_BUY', '*'],
-  ['DIY_SELL', '*'], ['MANAGED_SELL', '*'], ['CRYPTO_SELL', '*'],
+  ['DIY_BUY', '*'],
+  ['MANAGED_BUY', '*'],
+  ['CRYPTO_BUY', '*'],
+  ['NEW_ISSUE_BUY', '*'],
+  ['DIY_SELL', '*'],
+  ['MANAGED_SELL', '*'],
+  ['CRYPTO_SELL', '*'],
   ['DIVIDEND', '*'],
   ['NON_RESIDENT_TAX', '*'],
   ['STOCK_DIVIDEND', '*'],
-  ['INTEREST', 'FPL_INTEREST'], ['INTEREST', '*'],
+  ['INTEREST', 'FPL_INTEREST'],
+  ['INTEREST', '*'],
   ['INTEREST_CHARGE', '*'],
-  ['FEE', 'MANAGEMENT_FEE'], ['FEE', '*'],
+  ['FEE', 'MANAGEMENT_FEE'],
+  ['FEE', '*'],
   ['DEPOSIT', '*'],
   ['WITHDRAWAL', '*'],
-  ['INTERNAL_TRANSFER', 'SOURCE'], ['INTERNAL_TRANSFER', 'DESTINATION'],
-  ['LEGACY_INTERNAL_TRANSFER', 'SOURCE'], ['LEGACY_INTERNAL_TRANSFER', 'DESTINATION'],
-  ['ASSET_MOVEMENT', 'SOURCE'], ['ASSET_MOVEMENT', 'DESTINATION'],
+  ['INTERNAL_TRANSFER', 'SOURCE'],
+  ['INTERNAL_TRANSFER', 'DESTINATION'],
+  ['LEGACY_INTERNAL_TRANSFER', 'SOURCE'],
+  ['LEGACY_INTERNAL_TRANSFER', 'DESTINATION'],
+  ['ASSET_MOVEMENT', 'SOURCE'],
+  ['ASSET_MOVEMENT', 'DESTINATION'],
   ['FUNDS_CONVERSION', '*'],
-  ['INSTITUTIONAL_TRANSFER_INTENT', 'TRANSFER_IN'], ['INSTITUTIONAL_TRANSFER_INTENT', 'TRANSFER_OUT'],
+  ['INSTITUTIONAL_TRANSFER_INTENT', 'TRANSFER_IN'],
+  ['INSTITUTIONAL_TRANSFER_INTENT', 'TRANSFER_OUT'],
   ['CORPORATE_ACTION', 'SUBDIVISION'],
-  ['CRYPTO_TRANSFER', 'TRANSFER_IN'], ['CRYPTO_TRANSFER', 'TRANSFER_OUT'],
+  ['CRYPTO_TRANSFER', 'TRANSFER_IN'],
+  ['CRYPTO_TRANSFER', 'TRANSFER_OUT'],
   ['REFUND', '*'],
   ['REIMBURSEMENT', '*'],
   ['PROMOTION', '*'],
@@ -65,8 +77,11 @@ export const MAPPED_TYPES: ReadonlyArray<[string, string]> = [
   // Phase 2 (gated by the orchestrator)
   ['SPEND', '*'],
   ['PREPAID_CARD', 'PURCHASE'],
-  ['P2P_PAYMENT', 'SEND'], ['P2P_PAYMENT', 'SEND_RECEIVED'],
-  ['CREDIT_CARD', 'PURCHASE'], ['CREDIT_CARD', 'REFUND'], ['CREDIT_CARD', 'PAYMENT'],
+  ['P2P_PAYMENT', 'SEND'],
+  ['P2P_PAYMENT', 'SEND_RECEIVED'],
+  ['CREDIT_CARD', 'PURCHASE'],
+  ['CREDIT_CARD', 'REFUND'],
+  ['CREDIT_CARD', 'PAYMENT'],
   ['CREDIT_CARD_PAYMENT', '*'],
 ];
 
@@ -79,7 +94,8 @@ const skip = (reason: string): Skip => ({ skip: true, reason });
  */
 export function wsTag(canonicalId: string, suffix = ''): string {
   let h = 0xcbf29ce484222325n;
-  for (const c of new TextEncoder().encode(canonicalId)) h = ((h ^ BigInt(c)) * 0x100000001b3n) & 0xffffffffffffffffn;
+  for (const c of new TextEncoder().encode(canonicalId))
+    h = ((h ^ BigInt(c)) * 0x100000001b3n) & 0xffffffffffffffffn;
   return `[WS ${h.toString(36)}${suffix}]`;
 }
 
@@ -131,7 +147,12 @@ const SUB_LABEL: Record<string, string> = {
 };
 /** Short, human label from immutable WS fields: counterparty if any, else a readable type name. */
 export function describe(a: WsActivity): string {
-  const who = a.spendMerchant ?? a.eTransferName ?? a.aftOriginatorName ?? a.billPayCompanyName ?? a.institutionName;
+  const who =
+    a.spendMerchant ??
+    a.eTransferName ??
+    a.aftOriginatorName ??
+    a.billPayCompanyName ??
+    a.institutionName;
   const sub = a.subType ?? '';
   const label = SUB_LABEL[sub] ?? LABEL[a.type] ?? `${a.type}${sub ? `/${sub}` : ''}`;
   if (BUYS.has(a.type)) return `Buy ${a.assetSymbol ?? ''}`.trim();
@@ -166,7 +187,10 @@ export function mapActivity(a: WsActivity, ctx: MapCtx): MappedRow[] | Skip {
   const date = toWfDate(a.occurredAt);
   const desc = describe(a);
 
-  const mk = (suffix: string, f: Partial<ActivityImport> & Pick<ActivityImport, 'activityType'>): MappedRow => {
+  const mk = (
+    suffix: string,
+    f: Partial<ActivityImport> & Pick<ActivityImport, 'activityType'>,
+  ): MappedRow => {
     const tag = wsTag(a.canonicalId, suffix);
     const text = `${desc}${suffix ? ` ${suffix.slice(1)}` : ''}`;
     return {
@@ -191,17 +215,35 @@ export function mapActivity(a: WsActivity, ctx: MapCtx): MappedRow[] | Skip {
 
   const needAmount = (f: (amount: string) => Parameters<typeof mk>[1]): MappedRow[] | Skip =>
     has(a.amount) ? one(f(abs(a.amount))) : skip('no-amount');
-  const cash = (activityType: ActivityImport['activityType'], subtype?: string, extra?: Partial<ActivityImport>) =>
-    needAmount((amount) => ({ activityType, subtype, symbol: cashSym(currency), amount, ...extra }));
+  const cash = (
+    activityType: ActivityImport['activityType'],
+    subtype?: string,
+    extra?: Partial<ActivityImport>,
+  ) =>
+    needAmount((amount) => ({
+      activityType,
+      subtype,
+      symbol: cashSym(currency),
+      amount,
+      ...extra,
+    }));
 
   const asset = (fallbackToAssetSymbol: boolean): Partial<ActivityImport> | Skip => {
     const s = ctx.security;
     if (a.type.startsWith('CRYPTO') || s?.kind === 'CRYPTO') {
       const sym = a.assetSymbol ?? s?.symbol;
-      return sym ? { symbol: `${sym}-${ctx.accountCurrency}`, instrumentType: 'CRYPTO' } : skip(`no-symbol:${a.securityId}`);
+      return sym
+        ? { symbol: `${sym}-${ctx.accountCurrency}`, instrumentType: 'CRYPTO' }
+        : skip(`no-symbol:${a.securityId}`);
     }
     if (s) {
-      return { symbol: s.symbol, exchangeMic: s.mic, quoteCcy: s.quoteCcy, symbolName: s.name, instrumentType: 'EQUITY' };
+      return {
+        symbol: s.symbol,
+        exchangeMic: s.mic,
+        quoteCcy: s.quoteCcy,
+        symbolName: s.name,
+        instrumentType: 'EQUITY',
+      };
     }
     if (fallbackToAssetSymbol && has(a.assetSymbol)) return { symbol: a.assetSymbol };
     return skip(`no-symbol:${a.securityId ?? 'none'}`);
@@ -225,8 +267,10 @@ export function mapActivity(a: WsActivity, ctx: MapCtx): MappedRow[] | Skip {
     });
   };
 
-  const cashTransfer = (activityType: 'TRANSFER_IN' | 'TRANSFER_OUT', extra?: Partial<ActivityImport>) =>
-    cash(activityType, undefined, extra);
+  const cashTransfer = (
+    activityType: 'TRANSFER_IN' | 'TRANSFER_OUT',
+    extra?: Partial<ActivityImport>,
+  ) => cash(activityType, undefined, extra);
 
   const legOf = (): 'TRANSFER_IN' | 'TRANSFER_OUT' | null =>
     sub === 'SOURCE' ? 'TRANSFER_OUT' : sub === 'DESTINATION' ? 'TRANSFER_IN' : null;
@@ -240,18 +284,30 @@ export function mapActivity(a: WsActivity, ctx: MapCtx): MappedRow[] | Skip {
       if ('skip' in sym) return sym;
       const w = has(a.withholdingTaxAmount) ? ` (withholding ${abs(a.withholdingTaxAmount)})` : '';
       const r = needAmount((amount) => ({ activityType: 'DIVIDEND', ...sym, amount }));
-      if (!('skip' in r)) r[0].row.comment = r[0].row.comment!.replace(` ${r[0].tag}`, `${w} ${r[0].tag}`);
+      if (!('skip' in r))
+        r[0].row.comment = r[0].row.comment!.replace(` ${r[0].tag}`, `${w} ${r[0].tag}`);
       return r;
     }
     case 'NON_RESIDENT_TAX': {
       const sym = asset(true);
-      return needAmount((amount) => ({ activityType: 'TAX', subtype: 'WITHHOLDING', amount, ...('skip' in sym ? { symbol: cashSym(currency) } : sym) }));
+      return needAmount((amount) => ({
+        activityType: 'TAX',
+        subtype: 'WITHHOLDING',
+        amount,
+        ...('skip' in sym ? { symbol: cashSym(currency) } : sym),
+      }));
     }
     case 'STOCK_DIVIDEND': {
       const sym = asset(true);
       if ('skip' in sym) return sym;
       if (!has(a.assetQuantity)) return skip('no-quantity');
-      return one({ activityType: 'DIVIDEND', subtype: 'DIVIDEND_IN_KIND', ...sym, quantity: a.assetQuantity, amount: has(a.amount) ? abs(a.amount) : undefined });
+      return one({
+        activityType: 'DIVIDEND',
+        subtype: 'DIVIDEND_IN_KIND',
+        ...sym,
+        quantity: a.assetQuantity,
+        amount: has(a.amount) ? abs(a.amount) : undefined,
+      });
     }
     case 'INTEREST':
       return cash('INTEREST', sub === 'FPL_INTEREST' ? 'LENDING_INTEREST' : undefined);
@@ -284,11 +340,17 @@ export function mapActivity(a: WsActivity, ctx: MapCtx): MappedRow[] | Skip {
       return one({ activityType: t, ...sym, quantity: a.assetQuantity });
     }
     case 'FUNDS_CONVERSION': {
-      if (!has(a.amount) || !has(a.counterPartyCurrency) || !has(a.counterPartyCurrencyAmount)) return skip('no-amount');
+      if (!has(a.amount) || !has(a.counterPartyCurrency) || !has(a.counterPartyCurrencyAmount))
+        return skip('no-amount');
       // Assumption pending a captured row: `amount`/`currency` is the source side.
       const fxRate = has(a.fxRate) ? a.fxRate : undefined;
       return [
-        mk('#out', { activityType: 'TRANSFER_OUT', symbol: cashSym(currency), amount: abs(a.amount), fxRate }),
+        mk('#out', {
+          activityType: 'TRANSFER_OUT',
+          symbol: cashSym(currency),
+          amount: abs(a.amount),
+          fxRate,
+        }),
         mk('#in', {
           activityType: 'TRANSFER_IN',
           currency: a.counterPartyCurrency,
@@ -299,12 +361,14 @@ export function mapActivity(a: WsActivity, ctx: MapCtx): MappedRow[] | Skip {
       ];
     }
     case 'INSTITUTIONAL_TRANSFER_INTENT': {
-      if (sub !== 'TRANSFER_IN' && sub !== 'TRANSFER_OUT') return skip(`unsupported:${a.type}/${sub}`);
+      if (sub !== 'TRANSFER_IN' && sub !== 'TRANSFER_OUT')
+        return skip(`unsupported:${a.type}/${sub}`);
       if (has(a.assetQuantity)) return skip('in-kind institutional transfer: add manually');
       return cashTransfer(sub, { isExternal: true });
     }
     case 'CRYPTO_TRANSFER': {
-      if (sub !== 'TRANSFER_IN' && sub !== 'TRANSFER_OUT') return skip(`unsupported:${a.type}/${sub}`);
+      if (sub !== 'TRANSFER_IN' && sub !== 'TRANSFER_OUT')
+        return skip(`unsupported:${a.type}/${sub}`);
       if (!has(a.assetQuantity)) return skip('no-quantity');
       const sym = asset(true);
       if ('skip' in sym) return sym;
@@ -314,11 +378,17 @@ export function mapActivity(a: WsActivity, ctx: MapCtx): MappedRow[] | Skip {
       if (sub !== 'SUBDIVISION') return skip(`manual-review:${a.type}/${sub}`);
       const held = sumQty(ctx.splitChildren, /HELD/i);
       const received = sumQty(ctx.splitChildren, /RECEIV/i);
-      if (!(held > 0) || received === 0 || Number.isNaN(received)) return skip('split-needs-children');
+      if (!(held > 0) || received === 0 || Number.isNaN(received))
+        return skip('split-needs-children');
       const sym = asset(true);
       if ('skip' in sym) return sym;
       const ratio = (held + received) / held;
-      return one({ activityType: 'SPLIT', subtype: ratio < 1 ? 'REVERSE_SPLIT' : undefined, ...sym, amount: num(ratio) });
+      return one({
+        activityType: 'SPLIT',
+        subtype: ratio < 1 ? 'REVERSE_SPLIT' : undefined,
+        ...sym,
+        amount: num(ratio),
+      });
     }
     case 'REFUND':
       return cash('CREDIT', 'FEE_REFUND');

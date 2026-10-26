@@ -1,7 +1,14 @@
 import { useRef, useState } from 'react';
 import type { AddonContext } from '@wealthfolio/addon-sdk';
 import { createAnonymizer } from '../dev/anonymize';
-import { detectCloudflare, gqlRaw as gql, loginRaw as login, refreshRaw as refresh, tokenInfo, type Parsed } from '../ws/client';
+import {
+  detectCloudflare,
+  gqlRaw as gql,
+  loginRaw as login,
+  refreshRaw as refresh,
+  tokenInfo,
+  type Parsed,
+} from '../ws/client';
 import { CLIENT_ID } from '../ws/constants';
 import { FETCH_ACTIVITY_FEED_ITEMS, FETCH_ALL_ACCOUNT_FINANCIALS } from '../ws/queries';
 
@@ -41,11 +48,13 @@ export default function DiagnosticsPage({ ctx }: { ctx: Ctx }) {
   const activitiesBody = useRef('');
   const accountIds = useRef<string[]>([]);
 
-  const say = (line: string) => setLog((l) => [...l, `${new Date().toISOString().slice(11, 19)} ${line}`]);
+  const say = (line: string) =>
+    setLog((l) => [...l, `${new Date().toISOString().slice(11, 19)} ${line}`]);
   // Request/response metadata only. Bodies are shown solely for responses that carry no credentials or user data.
   const rec = (step: string, method: string, host: string, p: Parsed, showBody = false) => {
     const { resp } = p;
-    const type = Object.entries(resp.headers).find(([k]) => k.toLowerCase() === 'content-type')?.[1] ?? '-';
+    const type =
+      Object.entries(resp.headers).find(([k]) => k.toLowerCase() === 'content-type')?.[1] ?? '-';
     say(
       `[${step}] ${method} ${host} -> ${resp.status} ${resp.durationMs}ms ${resp.body.length}B ${type}` +
         (showBody ? ` | ${resp.body.slice(0, 200).replace(/\s+/g, ' ')}` : ''),
@@ -59,7 +68,12 @@ export default function DiagnosticsPage({ ctx }: { ctx: Ctx }) {
     }
   };
   const gqlErrors = (p: Parsed) =>
-    Array.isArray(p.json?.errors) ? `errors: ${p.json.errors.map((e: any) => e?.message).join(' / ').slice(0, 200)}` : '';
+    Array.isArray(p.json?.errors)
+      ? `errors: ${p.json.errors
+          .map((e: any) => e?.message)
+          .join(' / ')
+          .slice(0, 200)}`
+      : '';
 
   const stepA = run('A', async () => {
     const p = await gql(ctx, null, 'FetchAllAccountFinancials', FETCH_ALL_ACCOUNT_FINANCIALS, {
@@ -92,7 +106,13 @@ export default function DiagnosticsPage({ ctx }: { ctx: Ctx }) {
     say(
       `[B] sent otp=${otp ? 'yes' : 'no'} authClaim=${otpClaim.current && echoClaim ? 'yes' : 'no'} rememberClaim=${rememberClaim ? 'yes' : 'no'} deviceOverride=${deviceId ? 'yes' : 'no'} profile=${profileUndefined ? 'undefined' : 'trade'}`,
     );
-    say(`[B] response header names: ${Object.keys(p.resp.headers).filter((k) => k.startsWith('x-wealthsimple')).join(', ') || '-'}`);
+    say(
+      `[B] response header names: ${
+        Object.keys(p.resp.headers)
+          .filter((k) => k.startsWith('x-wealthsimple'))
+          .join(', ') || '-'
+      }`,
+    );
     const remember = p.resp.headers['x-wealthsimple-otp-claim'];
     if (remember) {
       await secrets.set(REMEMBER_KEY, remember);
@@ -111,7 +131,9 @@ export default function DiagnosticsPage({ ctx }: { ctx: Ctx }) {
       say(`[B] ok expires_in=${p.json.expires_in} scope=${p.json.scope}`);
     } else {
       const err = p.json?.error;
-      say(`[B] failed error=${err ?? 'n/a'}${err === 'invalid_grant' ? ' (OTP required? enter the code and retry)' : ''}`);
+      say(
+        `[B] failed error=${err ?? 'n/a'}${err === 'invalid_grant' ? ' (OTP required? enter the code and retry)' : ''}`,
+      );
     }
   });
 
@@ -128,7 +150,8 @@ export default function DiagnosticsPage({ ctx }: { ctx: Ctx }) {
     if (!old) return say('[D] no refresh token; run B first');
     const first = await refresh(ctx, old, clientId);
     rec('D', 'POST', API, first);
-    if (first.status !== 200 || !first.json?.refresh_token) return say(`[D] first refresh failed error=${first.json?.error ?? 'n/a'}`);
+    if (first.status !== 200 || !first.json?.refresh_token)
+      return say(`[D] first refresh failed error=${first.json?.error ?? 'n/a'}`);
     await secrets.set(REFRESH_KEY, first.json.refresh_token);
     await secrets.set(ACCESS_KEY, first.json.access_token);
     const second = await refresh(ctx, old, clientId);
@@ -145,17 +168,25 @@ export default function DiagnosticsPage({ ctx }: { ctx: Ctx }) {
 
   const stepE = run('E', async () => {
     if (!identityId.current) return say('[E] no identity; run C first');
-    const p = await gql(ctx, ACCESS_KEY, 'FetchAllAccountFinancials', FETCH_ALL_ACCOUNT_FINANCIALS, {
-      identityId: identityId.current,
-      pageSize: 25,
-    });
+    const p = await gql(
+      ctx,
+      ACCESS_KEY,
+      'FetchAllAccountFinancials',
+      FETCH_ALL_ACCOUNT_FINANCIALS,
+      {
+        identityId: identityId.current,
+        pageSize: 25,
+      },
+    );
     rec('E', 'POST', APP, p);
     const conn = p.json?.data?.identity?.accounts;
     const nodes: any[] = conn?.edges?.map((e: any) => e.node) ?? [];
     if (!nodes.length) return say(`[E] no accounts parsed (schema guess wrong?) ${gqlErrors(p)}`);
     accountsBody.current = p.resp.body;
     accountIds.current = nodes.map((n) => n.id);
-    say(`[E] ${nodes.length} accounts, hasNextPage=${conn.pageInfo?.hasNextPage}, ${p.resp.body.length}B`);
+    say(
+      `[E] ${nodes.length} accounts, hasNextPage=${conn.pageInfo?.hasNextPage}, ${p.resp.body.length}B`,
+    );
     nodes.forEach((n) => say(`[E]   ${n.unifiedAccountType} / ${n.status} / ${n.currency}`));
   });
 
@@ -176,7 +207,9 @@ export default function DiagnosticsPage({ ctx }: { ctx: Ctx }) {
     const nodes: any[] = conn?.edges?.map((e: any) => e.node) ?? [];
     if (!conn) return say(`[F] unexpected shape (schema guess wrong?) ${gqlErrors(p)}`);
     activitiesBody.current = p.resp.body;
-    say(`[F] ${nodes.length} rows, ${p.resp.body.length}B, hasNextPage=${conn.pageInfo?.hasNextPage}`);
+    say(
+      `[F] ${nodes.length} rows, ${p.resp.body.length}B, hasNextPage=${conn.pageInfo?.hasNextPage}`,
+    );
     say(`[F] types: ${histogram(nodes.map((n) => `${n.type}/${n.subType}`))}`);
   });
 
@@ -204,7 +237,13 @@ export default function DiagnosticsPage({ ctx }: { ctx: Ctx }) {
   });
 
   const input = (v: string, set: (s: string) => void, ph: string, type = 'text') => (
-    <input type={type} value={v} placeholder={ph} onChange={(e) => set(e.target.value)} style={{ marginRight: 8 }} />
+    <input
+      type={type}
+      value={v}
+      placeholder={ph}
+      onChange={(e) => set(e.target.value)}
+      style={{ marginRight: 8 }}
+    />
   );
   const btn = (label: string, onClick: () => void) => (
     <button onClick={onClick} style={{ marginRight: 8, marginBottom: 8 }}>
@@ -223,12 +262,20 @@ export default function DiagnosticsPage({ ctx }: { ctx: Ctx }) {
         {input(otp, setOtp, 'OTP (optional)')}
         {input(deviceId, setDeviceId, 'x-ws-device-id override (wssdi cookie)')}
         <label>
-          <input type="checkbox" checked={profileUndefined} onChange={(e) => setProfileUndefined(e.target.checked)} />{' '}
+          <input
+            type="checkbox"
+            checked={profileUndefined}
+            onChange={(e) => setProfileUndefined(e.target.checked)}
+          />{' '}
           x-ws-profile: undefined on login (as the web app)
         </label>
         <label>
-          <input type="checkbox" checked={echoClaim} onChange={(e) => setEchoClaim(e.target.checked)} /> echo
-          authenticated-claim on OTP retry
+          <input
+            type="checkbox"
+            checked={echoClaim}
+            onChange={(e) => setEchoClaim(e.target.checked)}
+          />{' '}
+          echo authenticated-claim on OTP retry
         </label>
         {input(clientId, setClientId, 'client_id override')}
         {btn('B. Login', stepB)}
@@ -241,11 +288,24 @@ export default function DiagnosticsPage({ ctx }: { ctx: Ctx }) {
         {btn('G. Build fixtures', stepG)}
         {btn('Wipe secrets', wipe)}
       </div>
-      <pre style={{ background: '#111', color: '#ddd', padding: 8, minHeight: 200, whiteSpace: 'pre-wrap' }}>
+      <pre
+        style={{
+          background: '#111',
+          color: '#ddd',
+          padding: 8,
+          minHeight: 200,
+          whiteSpace: 'pre-wrap',
+        }}
+      >
         {log.join('\n')}
       </pre>
       {fixture && (
-        <textarea readOnly value={fixture} onFocus={(e) => e.target.select()} style={{ width: '100%', height: 300 }} />
+        <textarea
+          readOnly
+          value={fixture}
+          onFocus={(e) => e.target.select()}
+          style={{ width: '100%', height: 300 }}
+        />
       )}
     </div>
   );

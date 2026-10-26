@@ -31,7 +31,8 @@ const leg = (over: Partial<WsActivity>, security = true): MappedRow => {
   return r[0];
 };
 const out = (over: Partial<WsActivity> = {}) => leg({ subType: 'SOURCE', ...over });
-const inn = (over: Partial<WsActivity> = {}) => leg({ subType: 'DESTINATION', accountId: 'account-test0002', ...over });
+const inn = (over: Partial<WsActivity> = {}) =>
+  leg({ subType: 'DESTINATION', accountId: 'account-test0002', ...over });
 const detect = (rows: MappedRow[]) => detectPairs(rows, { accountIdByWs: ACCOUNTS });
 
 describe('detectPairs', () => {
@@ -59,7 +60,8 @@ describe('detectPairs', () => {
   it('does not pair beyond 3 days, with different amounts or currencies', () => {
     const base = { opposingAccountId: 'account-test0002' };
     const o = () => out(base);
-    const i = (over: Partial<WsActivity>) => inn({ opposingAccountId: 'account-test0001', ...over });
+    const i = (over: Partial<WsActivity>) =>
+      inn({ opposingAccountId: 'account-test0001', ...over });
     expect(detect([o(), i({ occurredAt: '2026-10-21T16:00:00Z' })]).pairs).toHaveLength(0);
     expect(detect([o(), i({ amount: '100.01' })]).pairs).toHaveLength(0);
     expect(detect([o(), i({ currency: 'USD' })]).pairs).toHaveLength(0);
@@ -77,17 +79,39 @@ describe('detectPairs', () => {
     const i1 = inn({ opposingAccountId: 'account-test0001', occurredAt: '2026-10-10T16:00:00Z' });
     const i2 = inn({ opposingAccountId: 'account-test0001', occurredAt: '2026-10-17T16:00:00Z' });
     const r = detect([o2, i1, o1, i2]);
-    expect(r.pairs).toEqual(expect.arrayContaining([
-      { outTag: o1.tag, inTag: i1.tag },
-      { outTag: o2.tag, inTag: i2.tag },
-    ]));
+    expect(r.pairs).toEqual(
+      expect.arrayContaining([
+        { outTag: o1.tag, inTag: i1.tag },
+        { outTag: o2.tag, inTag: i2.tag },
+      ]),
+    );
     expect(r.pairs).toHaveLength(2);
   });
 
   it('in-kind legs match on symbol and quantity', () => {
-    const o = leg({ type: 'ASSET_MOVEMENT', subType: 'SOURCE', amount: null, assetQuantity: '3.5', opposingAccountId: 'account-test0002' });
-    const i = leg({ type: 'ASSET_MOVEMENT', subType: 'DESTINATION', accountId: 'account-test0002', amount: null, assetQuantity: '3.5', opposingAccountId: 'account-test0001' });
-    const bad = leg({ type: 'ASSET_MOVEMENT', subType: 'DESTINATION', accountId: 'account-test0002', amount: null, assetQuantity: '3', opposingAccountId: 'account-test0001' });
+    const o = leg({
+      type: 'ASSET_MOVEMENT',
+      subType: 'SOURCE',
+      amount: null,
+      assetQuantity: '3.5',
+      opposingAccountId: 'account-test0002',
+    });
+    const i = leg({
+      type: 'ASSET_MOVEMENT',
+      subType: 'DESTINATION',
+      accountId: 'account-test0002',
+      amount: null,
+      assetQuantity: '3.5',
+      opposingAccountId: 'account-test0001',
+    });
+    const bad = leg({
+      type: 'ASSET_MOVEMENT',
+      subType: 'DESTINATION',
+      accountId: 'account-test0002',
+      amount: null,
+      assetQuantity: '3',
+      opposingAccountId: 'account-test0001',
+    });
     expect(detect([o, bad]).pairs).toHaveLength(0);
     expect(detect([o, i]).pairs).toHaveLength(1);
   });
@@ -110,23 +134,51 @@ describe('detectPairs', () => {
   });
 
   it('pairs the credit-card payment (no shared ids) by amount, accounts and time', () => {
-    const o = leg({ type: 'CREDIT_CARD_PAYMENT', subType: null, amount: '4346.45', occurredAt: '2026-09-25T21:23:12.249Z', externalCanonicalId: 'external-test0036' });
-    const i = leg({ type: 'CREDIT_CARD', subType: 'PAYMENT', accountId: 'account-test0002', amount: '4346.45', occurredAt: '2026-09-25T21:23:12.000Z', externalCanonicalId: 'external-test0037' });
-    const other = leg({ type: 'CREDIT_CARD', subType: 'PAYMENT', accountId: 'account-test0002', amount: '12.00', occurredAt: '2026-09-25T21:23:12.000Z' });
+    const o = leg({
+      type: 'CREDIT_CARD_PAYMENT',
+      subType: null,
+      amount: '4346.45',
+      occurredAt: '2026-09-25T21:23:12.249Z',
+      externalCanonicalId: 'external-test0036',
+    });
+    const i = leg({
+      type: 'CREDIT_CARD',
+      subType: 'PAYMENT',
+      accountId: 'account-test0002',
+      amount: '4346.45',
+      occurredAt: '2026-09-25T21:23:12.000Z',
+      externalCanonicalId: 'external-test0037',
+    });
+    const other = leg({
+      type: 'CREDIT_CARD',
+      subType: 'PAYMENT',
+      accountId: 'account-test0002',
+      amount: '12.00',
+      occurredAt: '2026-09-25T21:23:12.000Z',
+    });
     expect(detect([o, other, i]).pairs).toEqual([{ outTag: o.tag, inTag: i.tag }]);
   });
 
   it('FUNDS_CONVERSION legs are pre-paired in the same account', () => {
     const r = mapActivity(
       {
-        canonicalId: 'activity-test0900', accountId: 'account-test0001', type: 'FUNDS_CONVERSION',
-        occurredAt: '2026-10-17T15:00:00Z', unifiedStatus: 'COMPLETED', amount: '100.00', currency: 'CAD',
-        counterPartyCurrency: 'USD', counterPartyCurrencyAmount: '73.00', fxRate: '0.73',
+        canonicalId: 'activity-test0900',
+        accountId: 'account-test0001',
+        type: 'FUNDS_CONVERSION',
+        occurredAt: '2026-10-17T15:00:00Z',
+        unifiedStatus: 'COMPLETED',
+        amount: '100.00',
+        currency: 'CAD',
+        counterPartyCurrency: 'USD',
+        counterPartyCurrencyAmount: '73.00',
+        fxRate: '0.73',
       },
       { wfAccountId: 'wf-1', accountCurrency: 'CAD' },
     ) as MappedRow[];
     const res = detect(r);
-    expect(res.pairs).toEqual([{ outTag: wsTag('activity-test0900', '#out'), inTag: wsTag('activity-test0900', '#in') }]);
+    expect(res.pairs).toEqual([
+      { outTag: wsTag('activity-test0900', '#out'), inTag: wsTag('activity-test0900', '#in') },
+    ]);
     expect(res.unpaired).toEqual([]);
   });
 

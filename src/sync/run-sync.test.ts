@@ -1,7 +1,16 @@
 import { wsTag } from './map-activity';
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getAccounts, getConnections, getCursor, getPending, getRun, getSettings, secretKey, type Connection } from '../state';
+import {
+  getAccounts,
+  getConnections,
+  getCursor,
+  getPending,
+  getRun,
+  getSettings,
+  secretKey,
+  type Connection,
+} from '../state';
 import { BlockedError } from '../ws/errors';
 import { fakeCtx, fakeHost, json } from '../ws/test-helpers';
 import { reconcilePending, runSync, syncAll, tagsOf } from './run-sync';
@@ -15,20 +24,43 @@ const ws = vi.hoisted(() => ({
 }));
 vi.mock('../ws/api', () => ws);
 
-const fixture = JSON.parse(readFileSync(new URL('../__fixtures__/phase0.json', import.meta.url), 'utf8'));
+const fixture = JSON.parse(
+  readFileSync(new URL('../__fixtures__/phase0.json', import.meta.url), 'utf8'),
+);
 const accountNodes = fixture.accounts.data.identity.accounts.edges.map((e: any) => e.node);
-const activityNodes: any[] = fixture.activities.data.activityFeedItems.edges.map((e: any) => e.node);
+const activityNodes: any[] = fixture.activities.data.activityFeedItems.edges.map(
+  (e: any) => e.node,
+);
 
 const C = 'c0000000-0000-4000-8000-000000000001';
-const conn: Connection = { id: C, name: 'Alex', email: 'user@example.com', identityId: 'identity-test0001', syncFrom: '2025-01-01', status: 'ok' };
-const OPEN = ['account-test0001', 'account-test0004', 'account-test0005', 'account-test0006', 'account-test0008', 'account-test0009'];
+const conn: Connection = {
+  id: C,
+  name: 'Alex',
+  email: 'user@example.com',
+  identityId: 'identity-test0001',
+  syncFrom: '2025-01-01',
+  status: 'ok',
+};
+const OPEN = [
+  'account-test0001',
+  'account-test0004',
+  'account-test0005',
+  'account-test0006',
+  'account-test0008',
+  'account-test0009',
+];
 
 async function setup(hostOpts: Parameters<typeof fakeHost>[0] = {}, handler?: () => any) {
-  const f = fakeCtx(handler ?? (() => json({ access_token: 'at', refresh_token: 'rt2', expires_in: 1800 })));
+  const f = fakeCtx(
+    handler ?? (() => json({ access_token: 'at', refresh_token: 'rt2', expires_in: 1800 })),
+  );
   const h = fakeHost(hostOpts);
   const ctx = { api: { ...f.ctx.api, ...h.host } } as any;
   await f.storage.set('connections', JSON.stringify([conn]));
-  await f.storage.set(`conn.${C}.accounts`, JSON.stringify(OPEN.map((id) => ({ wsAccountId: id, wsType: 'x', enabled: true }))));
+  await f.storage.set(
+    `conn.${C}.accounts`,
+    JSON.stringify(OPEN.map((id) => ({ wsAccountId: id, wsType: 'x', enabled: true }))),
+  );
   await f.secrets.set(secretKey(C, 'refresh'), 'rt1');
   await f.secrets.set(secretKey(C, 'device'), 'dev-1');
   return { ...f, ...h, ...h.host, ctx };
@@ -43,7 +75,11 @@ beforeEach(() => {
   ws.fetchSecurity.mockImplementation(async (_c: any, _a: string, id: string) =>
     id === 'security-test0002'
       ? { securityType: 'CURRENCY', stock: null }
-      : { securityType: 'EXCHANGE_TRADED_FUND', stock: { symbol: 'VDY', primaryMic: 'XTSE', name: 'Vanguard' }, fundamentals: { currency: 'CAD' } },
+      : {
+          securityType: 'EXCHANGE_TRADED_FUND',
+          stock: { symbol: 'VDY', primaryMic: 'XTSE', name: 'Vanguard' },
+          fundamentals: { currency: 'CAD' },
+        },
   );
 });
 
@@ -54,9 +90,19 @@ describe('runSync', () => {
     expect(r.error).toBeUndefined();
 
     const tfsa = s.wfAccounts.find((a) => a.accountNumber === 'account-test0005');
-    expect(tfsa).toMatchObject({ name: 'Alex - TFSA', group: 'Alex', accountType: 'SECURITIES', trackingMode: 'TRANSACTIONS' });
+    expect(tfsa).toMatchObject({
+      name: 'Alex - TFSA',
+      group: 'Alex',
+      accountType: 'SECURITIES',
+      trackingMode: 'TRANSACTIONS',
+    });
     // Only accounts with rows are created (the HISA and crypto accounts have none).
-    expect(s.wfAccounts.map((a) => a.name).sort()).toEqual(['Alex - Cash', 'Alex - Cash ·0008', 'Alex - Credit card', 'Alex - TFSA']);
+    expect(s.wfAccounts.map((a) => a.name).sort()).toEqual([
+      'Alex - Cash',
+      'Alex - Cash ·0008',
+      'Alex - Credit card',
+      'Alex - TFSA',
+    ]);
 
     const imported = r.accounts.reduce((n, a) => n + a.imported, 0);
     expect(imported).toBeGreaterThan(30);
@@ -65,10 +111,15 @@ describe('runSync', () => {
 
     const idOf = (cid: string) => s.stored.find((a) => a.sourceRecordId === cid).id;
     expect(s.activities.linkTransfer).toHaveBeenCalledTimes(1);
-    expect(s.activities.linkTransfer).toHaveBeenCalledWith(idOf('activity-test0037'), idOf('activity-test0038'));
+    expect(s.activities.linkTransfer).toHaveBeenCalledWith(
+      idOf('activity-test0037'),
+      idOf('activity-test0038'),
+    );
     expect(r.transfersLinked).toBe(1);
 
-    expect((await getCursor(s.ctx, C, 'account-test0001'))?.lastOccurredAt.slice(0, 10)).toBe('2026-10-21');
+    expect((await getCursor(s.ctx, C, 'account-test0001'))?.lastOccurredAt.slice(0, 10)).toBe(
+      '2026-10-21',
+    );
     expect((await getAccounts(s.ctx, C)).filter((a) => a.wfAccountId)).toHaveLength(4);
     const c = (await getConnections(s.ctx))[0];
     expect(c.status).toBe('ok');
@@ -81,9 +132,23 @@ describe('runSync', () => {
 
   it('dedup key comes from sourceRecordId on a patched host, else from the comment tag', () => {
     const id = 'activity-test0001';
-    expect(tagsOf({ sourceSystem: 'wealthsimple-sync', sourceRecordId: id, comment: 'Deposit: Employer' } as any)).toEqual([wsTag(id)]);
-    expect(tagsOf({ sourceSystem: 'wealthsimple-sync', sourceRecordId: `${id}#in`, comment: 'x' } as any)).toEqual([wsTag(id, '#in')]);
-    expect(tagsOf({ sourceSystem: 'CSV', sourceRecordId: null, comment: `Deposit ${wsTag(id)}` } as any)).toEqual([wsTag(id)]);
+    expect(
+      tagsOf({
+        sourceSystem: 'wealthsimple-sync',
+        sourceRecordId: id,
+        comment: 'Deposit: Employer',
+      } as any),
+    ).toEqual([wsTag(id)]);
+    expect(
+      tagsOf({
+        sourceSystem: 'wealthsimple-sync',
+        sourceRecordId: `${id}#in`,
+        comment: 'x',
+      } as any),
+    ).toEqual([wsTag(id, '#in')]);
+    expect(
+      tagsOf({ sourceSystem: 'CSV', sourceRecordId: null, comment: `Deposit ${wsTag(id)}` } as any),
+    ).toEqual([wsTag(id)]);
   });
 
   it('probes the host once: a host that echoes sourceRecordId gets tag-less comments from the first import', async () => {
@@ -92,14 +157,17 @@ describe('runSync', () => {
     expect((await getSettings(s.ctx)).hostSourceFields).toBe(true);
     expect(s.stored.length).toBeGreaterThan(0);
     expect(s.stored.every((a) => !/\[WS /.test(a.comment ?? ''))).toBe(true);
-    expect(s.stored.every((a) => a.sourceSystem === 'wealthsimple-sync' && a.sourceRecordId)).toBe(true);
+    expect(s.stored.every((a) => a.sourceSystem === 'wealthsimple-sync' && a.sourceRecordId)).toBe(
+      true,
+    );
     // The probe row is never imported.
     expect(s.stored.some((a) => a.sourceRecordId === 'probe')).toBe(false);
   });
 
   it('a host that drops sourceRecordId keeps the comment tag and dedup still works', async () => {
     const s = await setup();
-    const strip = (rows: any[]) => rows.map(({ sourceSystem, sourceRecordId, sourceGroupId, ...r }) => r);
+    const strip = (rows: any[]) =>
+      rows.map(({ sourceSystem, sourceRecordId, sourceGroupId, ...r }) => r);
     s.activities.checkImport.mockImplementation(async (rows: any[]) => strip(rows));
     const orig = s.activities.import.getMockImplementation()!;
     s.activities.import.mockImplementation((rows: any[]) => orig(strip(rows)));
@@ -138,14 +206,20 @@ describe('runSync', () => {
 
   it('a checkImport failure goes to pending, holds the cursor and is retried', async () => {
     let bad = true;
-    const s = await setup({ invalid: (row) => (bad && row.sourceRecordId === 'activity-test0006' ? 'unknown symbol' : undefined) });
+    const s = await setup({
+      invalid: (row) =>
+        bad && row.sourceRecordId === 'activity-test0006' ? 'unknown symbol' : undefined,
+    });
     const r = await runSync(s.ctx, C);
     const cash = r.accounts.find((a) => a.wsAccountId === 'account-test0001')!;
     expect(cash.failed).toEqual([{ ref: wsTag('activity-test0006'), reason: 'unknown symbol' }]);
 
     const pending = await getPending(s.ctx, C);
     expect(pending).toHaveLength(1);
-    expect(pending[0]).toMatchObject({ canonicalId: 'activity-test0006', wsAccountId: 'account-test0001' });
+    expect(pending[0]).toMatchObject({
+      canonicalId: 'activity-test0006',
+      wsAccountId: 'account-test0001',
+    });
     const cursor = (await getCursor(s.ctx, C, 'account-test0001'))!.lastOccurredAt;
     expect(Date.parse(cursor)).toBeLessThanOrEqual(Date.parse(pending[0].occurredAt));
 
@@ -153,7 +227,9 @@ describe('runSync', () => {
     const again = await runSync(s.ctx, C);
     expect(again.accounts.find((a) => a.wsAccountId === 'account-test0001')!.imported).toBe(1);
     expect(await getPending(s.ctx, C)).toEqual([]);
-    expect(Date.parse(ws.fetchActivities.mock.calls[1][2].startDate)).toBeLessThanOrEqual(Date.parse(pending[0].occurredAt));
+    expect(Date.parse(ws.fetchActivities.mock.calls[1][2].startDate)).toBeLessThanOrEqual(
+      Date.parse(pending[0].occurredAt),
+    );
   });
 
   it('login failure: status needsLogin, nothing fetched or imported', async () => {
@@ -199,7 +275,10 @@ describe('runSync', () => {
     const s = await setup();
     const other = { ...conn, id: 'c0000000-0000-4000-8000-000000000002', name: 'Partner' };
     await s.storage.set('connections', JSON.stringify([other, conn]));
-    await s.storage.set(`conn.${other.id}.accounts`, JSON.stringify([{ wsAccountId: 'account-test0001', wsType: 'x', enabled: true }]));
+    await s.storage.set(
+      `conn.${other.id}.accounts`,
+      JSON.stringify([{ wsAccountId: 'account-test0001', wsType: 'x', enabled: true }]),
+    );
     await syncAll(s.ctx);
     const all = await getConnections(s.ctx);
     expect(all.find((c) => c.id === other.id)!.status).toBe('needsLogin');

@@ -8,15 +8,53 @@ const args = { email: 'user@example.com', password: 'pw-secret', device: 'dev-1'
 
 describe('login result kinds', () => {
   const cases: [string, any, any, Partial<typeof args & { otp: string }>?][] = [
-    ['200 with remember-me claim', json(ok, 200, { 'x-wealthsimple-otp-claim': 'claim-1' }), { kind: 'ok', accessToken: 'at-secret', refreshToken: 'rt-secret', expiresIn: 1800, rememberClaim: 'claim-1' }, { otp: '123456' }],
+    [
+      '200 with remember-me claim',
+      json(ok, 200, { 'x-wealthsimple-otp-claim': 'claim-1' }),
+      {
+        kind: 'ok',
+        accessToken: 'at-secret',
+        refreshToken: 'rt-secret',
+        expiresIn: 1800,
+        rememberClaim: 'claim-1',
+      },
+      { otp: '123456' },
+    ],
     ['200 without claim', json(ok), { kind: 'ok', rememberClaim: undefined }],
-    ['otp required', json({ error: 'invalid_grant' }, 401, { 'x-wealthsimple-otp': 'required; method=app' }), { kind: 'otpRequired', method: 'app' }],
-    ['otp invalid header', json({ error: 'invalid_grant' }, 401, { 'x-wealthsimple-otp': 'invalid' }), { kind: 'otpInvalid' }, { otp: '000000' }],
-    ['otp invalid fallback', json({ error: 'invalid_grant' }, 401), { kind: 'otpInvalid' }, { otp: '000000' }],
-    ['device approval', json({ error: 'login_challenge_required', purpose: 'login_approval' }, 401), { kind: 'deviceApprovalRequired' }, { otp: '123456' }],
+    [
+      'otp required',
+      json({ error: 'invalid_grant' }, 401, { 'x-wealthsimple-otp': 'required; method=app' }),
+      { kind: 'otpRequired', method: 'app' },
+    ],
+    [
+      'otp invalid header',
+      json({ error: 'invalid_grant' }, 401, { 'x-wealthsimple-otp': 'invalid' }),
+      { kind: 'otpInvalid' },
+      { otp: '000000' },
+    ],
+    [
+      'otp invalid fallback',
+      json({ error: 'invalid_grant' }, 401),
+      { kind: 'otpInvalid' },
+      { otp: '000000' },
+    ],
+    [
+      'device approval',
+      json({ error: 'login_challenge_required', purpose: 'login_approval' }, 401),
+      { kind: 'deviceApprovalRequired' },
+      { otp: '123456' },
+    ],
     ['turnstile', json({ error: 'turnstile_required' }, 401), { kind: 'turnstileRequired' }],
-    ['cloudflare', { status: 403, headers: { 'content-type': 'text/html' }, body: '<html>' }, { kind: 'blocked' }],
-    ['plain error', json({ error: 'invalid_grant', error_description: 'Wrong email or password' }, 401), { kind: 'error', message: 'Wrong email or password', status: 401 }],
+    [
+      'cloudflare',
+      { status: 403, headers: { 'content-type': 'text/html' }, body: '<html>' },
+      { kind: 'blocked' },
+    ],
+    [
+      'plain error',
+      json({ error: 'invalid_grant', error_description: 'Wrong email or password' }, 401),
+      { kind: 'error', message: 'Wrong email or password', status: 401 },
+    ],
   ];
   it.each(cases)('%s', async (_n, res, expected, extra) => {
     const { ctx } = fakeCtx(() => res);
@@ -43,7 +81,11 @@ describe('login result kinds', () => {
       'x-wealthsimple-otp': '123456;remember=true',
       'x-wealthsimple-otp-claim': 'claim-1',
     });
-    expect(JSON.parse(req.body)).toMatchObject({ grant_type: 'password', skip_provision: true, client_id: 'cid' });
+    expect(JSON.parse(req.body)).toMatchObject({
+      grant_type: 'password',
+      skip_provision: true,
+      client_id: 'cid',
+    });
   });
 
   it('omits optional headers when not given', async () => {
@@ -58,8 +100,14 @@ describe('login result kinds', () => {
 describe('refresh', () => {
   it('returns ok and error shapes', async () => {
     const good = fakeCtx(() => json(ok));
-    expect(await refresh(good.ctx, 'rt0', 'dev-1')).toMatchObject({ kind: 'ok', refreshToken: 'rt-secret' });
-    expect(JSON.parse(good.request.mock.calls[0][0].body)).toMatchObject({ grant_type: 'refresh_token', refresh_token: 'rt0' });
+    expect(await refresh(good.ctx, 'rt0', 'dev-1')).toMatchObject({
+      kind: 'ok',
+      refreshToken: 'rt-secret',
+    });
+    expect(JSON.parse(good.request.mock.calls[0][0].body)).toMatchObject({
+      grant_type: 'refresh_token',
+      refresh_token: 'rt0',
+    });
     const bad = fakeCtx(() => json({ error: 'invalid_grant' }, 400));
     expect(await refresh(bad.ctx, 'rt0', 'dev-1')).toMatchObject({ kind: 'error', status: 400 });
   });
@@ -127,7 +175,11 @@ describe('gql', () => {
   });
 
   it.each([429, 503])('Cloudflare HTML %i throws BlockedError without retry', async (status) => {
-    const { ctx, request } = fakeCtx(() => ({ status, headers: { 'content-type': 'text/html' }, body: '<html>' }));
+    const { ctx, request } = fakeCtx(() => ({
+      status,
+      headers: { 'content-type': 'text/html' },
+      body: '<html>',
+    }));
     await expect(drive(call(ctx))).rejects.toBeInstanceOf(BlockedError);
     expect(request).toHaveBeenCalledTimes(1);
   });

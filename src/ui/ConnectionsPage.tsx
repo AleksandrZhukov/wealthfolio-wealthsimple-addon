@@ -86,7 +86,9 @@ export default function ConnectionsPage({ ctx, go }: { ctx: UiCtx; go: Go }) {
     setSettingsState({ ...settings, syncIntervalHours: h });
     setHours(String(h));
   });
-  const latest = [...conns].filter((c) => c.lastSyncAt).sort((a, b) => b.lastSyncAt!.localeCompare(a.lastSyncAt!))[0];
+  const latest = [...conns]
+    .filter((c) => c.lastSyncAt)
+    .sort((a, b) => b.lastSyncAt!.localeCompare(a.lastSyncAt!))[0];
 
   return (
     <div style={s.page}>
@@ -106,10 +108,15 @@ export default function ConnectionsPage({ ctx, go }: { ctx: UiCtx; go: Go }) {
           <div style={{ ...s.row, justifyContent: 'space-between' }}>
             {renaming?.id === c.id ? (
               <span style={s.row}>
-                <input style={s.input} value={renaming.name} onChange={(e) => setRenaming({ id: c.id, name: e.target.value })} />
+                <input
+                  style={s.input}
+                  value={renaming.name}
+                  onChange={(e) => setRenaming({ id: c.id, name: e.target.value })}
+                />
                 <Btn
                   onClick={guard(async () => {
-                    if (renaming.name.trim()) await updateConnection(ctx, c.id, { name: renaming.name.trim() });
+                    if (renaming.name.trim())
+                      await updateConnection(ctx, c.id, { name: renaming.name.trim() });
                     setRenaming(null);
                   })}
                 >
@@ -128,19 +135,30 @@ export default function ConnectionsPage({ ctx, go }: { ctx: UiCtx; go: Go }) {
             </div>
           )}
           <div style={s.muted}>
-            Last sync: {c.lastSyncAt ? new Date(c.lastSyncAt).toLocaleString() : 'never'} · {counts[c.id] ?? 0} synced accounts
+            Last sync: {c.lastSyncAt ? new Date(c.lastSyncAt).toLocaleString() : 'never'} ·{' '}
+            {counts[c.id] ?? 0} synced accounts
           </div>
           <div style={s.row}>
-            <Btn disabled={running} onClick={sync(() => runSync(ctx, c.id))}>Sync now</Btn>
-            <Btn disabled={running} onClick={() => go({ name: 'accounts', connId: c.id })}>Accounts…</Btn>
+            <Btn disabled={running} onClick={sync(() => runSync(ctx, c.id))}>
+              Sync now
+            </Btn>
+            <Btn disabled={running} onClick={() => go({ name: 'accounts', connId: c.id })}>
+              Accounts…
+            </Btn>
             <Btn onClick={() => setRenaming({ id: c.id, name: c.name })}>Rename</Btn>
-            <Btn disabled={running} onClick={() => go({ name: 'login', connId: c.id })}>Log in again</Btn>
+            <Btn disabled={running} onClick={() => go({ name: 'login', connId: c.id })}>
+              Log in again
+            </Btn>
             <Btn onClick={() => go({ name: 'results', connId: c.id })}>Results</Btn>
-            <Btn disabled={running} onClick={() => setConfirm(c.id)}>Remove</Btn>
+            <Btn disabled={running} onClick={() => setConfirm(c.id)}>
+              Remove
+            </Btn>
           </div>
           {confirm === c.id && (
             <div style={s.row}>
-              <span>Remove this connection? Its Wealthfolio accounts and activities are not touched.</span>
+              <span>
+                Remove this connection? Its Wealthfolio accounts and activities are not touched.
+              </span>
               <Btn
                 onClick={guard(async () => {
                   await deleteConnectionState(ctx, c.id);
@@ -157,15 +175,28 @@ export default function ConnectionsPage({ ctx, go }: { ctx: UiCtx; go: Go }) {
       <div style={s.row}>
         <label>
           Sync every{' '}
-          <input style={{ ...s.input, width: 64 }} type="number" min={1} max={168} value={hours} onChange={(e) => setHours(e.target.value)} />{' '}
+          <input
+            style={{ ...s.input, width: 64 }}
+            type="number"
+            min={1}
+            max={168}
+            value={hours}
+            onChange={(e) => setHours(e.target.value)}
+          />{' '}
           hours
         </label>
         <Btn onClick={saveHours}>Save</Btn>
-        {latest && <Btn onClick={() => go({ name: 'results', connId: latest.id })}>Last results</Btn>}
+        {latest && (
+          <Btn onClick={() => go({ name: 'results', connId: latest.id })}>Last results</Btn>
+        )}
       </div>
       <div style={s.muted}>
         Host keeps source record ids:{' '}
-        {settings.hostSourceFields === undefined ? 'unknown until the first sync' : settings.hostSourceFields ? 'yes, comments stay clean' : 'no, a [WS …] tag is kept in each comment'}
+        {settings.hostSourceFields === undefined
+          ? 'unknown until the first sync'
+          : settings.hostSourceFields
+            ? 'yes, comments stay clean'
+            : 'no, a [WS …] tag is kept in each comment'}
       </div>
     </div>
   );

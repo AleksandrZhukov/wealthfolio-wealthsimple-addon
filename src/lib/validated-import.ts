@@ -30,17 +30,29 @@ function collectErrors(rows: ActivityImport[], into: Set<string>): void {
  * asset-backed row; the host rejects the whole batch if any row is invalid,
  * so only rows that passed validation are sent.
  */
-export async function importValidated(api: ImportApi, activities: ActivityImport[]): Promise<ValidatedImportResult> {
-  if (activities.length === 0) return { imported: 0, duplicates: 0, failed: 0, errors: [], invalidRows: [] };
+export async function importValidated(
+  api: ImportApi,
+  activities: ActivityImport[],
+): Promise<ValidatedImportResult> {
+  if (activities.length === 0)
+    return { imported: 0, duplicates: 0, failed: 0, errors: [], invalidRows: [] };
 
   const checked = await api.checkImport(activities);
   const errors = new Set<string>();
-  const invalid = checked.filter((a) => a.isValid === false || Object.keys(a.errors ?? {}).length > 0);
+  const invalid = checked.filter(
+    (a) => a.isValid === false || Object.keys(a.errors ?? {}).length > 0,
+  );
   const valid = checked.filter((a) => !invalid.includes(a));
   collectErrors(invalid, errors);
 
   if (valid.length === 0) {
-    return { imported: 0, duplicates: 0, failed: invalid.length, errors: [...errors], invalidRows: invalid };
+    return {
+      imported: 0,
+      duplicates: 0,
+      failed: invalid.length,
+      errors: [...errors],
+      invalidRows: invalid,
+    };
   }
 
   const result = await api.import(valid);

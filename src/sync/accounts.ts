@@ -1,5 +1,11 @@
 import type { AddonContext } from '@wealthfolio/addon-sdk';
-import { getAccounts, getConnections, setAccounts, type Connection, type SelectedAccount } from '../state';
+import {
+  getAccounts,
+  getConnections,
+  setAccounts,
+  type Connection,
+  type SelectedAccount,
+} from '../state';
 import type { WsAccount } from '../ws/types';
 import { mapAccount } from './map-account';
 
@@ -47,9 +53,12 @@ export async function ensureWfAccounts(
   const existing = [...(await ctx.api.accounts.getAll())];
   const taken = new Set(existing.map((a) => a.name));
   const others = await Promise.all(
-    (await getConnections(ctx)).filter((c) => c.id !== connection.id).map(async (c) => ({ c, sel: await getAccounts(ctx, c.id) })),
+    (await getConnections(ctx))
+      .filter((c) => c.id !== connection.id)
+      .map(async (c) => ({ c, sel: await getAccounts(ctx, c.id) })),
   );
-  const ownerOf = (wfId: string) => others.find((o) => o.sel.some((a) => a.wfAccountId === wfId))?.c.name;
+  const ownerOf = (wfId: string) =>
+    others.find((o) => o.sel.some((a) => a.wfAccountId === wfId))?.c.name;
 
   const ids = new Map<string, string>();
 
@@ -77,20 +86,30 @@ export async function ensureWfAccounts(
       // A same-named account that carries another account number belongs to a different WS account.
       wf = existing.find((a) => a.name === spec.name && !a.accountNumber);
       if (!wf) {
-        const final = mapAccount(ws, connection.name, taken) as Exclude<ReturnType<typeof mapAccount>, { unsupported: string }>;
+        const final = mapAccount(ws, connection.name, taken) as Exclude<
+          ReturnType<typeof mapAccount>,
+          { unsupported: string }
+        >;
         wf = await ctx.api.accounts.create({ ...final, isDefault: false });
         taken.add(final.name);
         existing.push(wf);
-        if (final.accountType === 'CASH' || final.accountType === 'CREDIT_CARD') created.push(wf.id);
+        if (final.accountType === 'CASH' || final.accountType === 'CREDIT_CARD')
+          created.push(wf.id);
       }
     }
     ids.set(ws.id, wf.id);
   }
   if (created.length) await optInSpending(ctx, created);
 
-  const changed = selected.some((s) => ids.has(s.wsAccountId) && s.wfAccountId !== ids.get(s.wsAccountId));
+  const changed = selected.some(
+    (s) => ids.has(s.wsAccountId) && s.wfAccountId !== ids.get(s.wsAccountId),
+  );
   if (changed) {
-    await setAccounts(ctx, connection.id, selected.map((s) => ({ ...s, wfAccountId: ids.get(s.wsAccountId) ?? s.wfAccountId })));
+    await setAccounts(
+      ctx,
+      connection.id,
+      selected.map((s) => ({ ...s, wfAccountId: ids.get(s.wsAccountId) ?? s.wfAccountId })),
+    );
   }
   return ids;
 }

@@ -7,7 +7,11 @@ const ago = (ms: number) => new Date(NOW - ms).toISOString();
 
 function run(last: string | undefined, hours = 6) {
   const onDue = vi.fn();
-  const stop = startScheduler({ intervalHours: () => hours, getLastSyncAt: async () => last, onDue });
+  const stop = startScheduler({
+    intervalHours: () => hours,
+    getLastSyncAt: async () => last,
+    onDue,
+  });
   return { onDue, stop };
 }
 
