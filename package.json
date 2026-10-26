@@ -11,7 +11,10 @@
     "dev:server": "node dev-server.mjs",
     "clean": "rm -rf dist",
     "package": "mkdir -p dist && find dist -name '*.map' -delete && zip -r dist/$npm_package_name-$npm_package_version.zip manifest.json dist/ -x '*.map' -x '*.zip'",
-    "lint": "tsc --noEmit",
+    "lint": "oxlint --type-aware src",
+    "type-check": "tsc --noEmit",
+    "format": "oxfmt --write src",
+    "format:check": "oxfmt --check src",
     "test": "vitest run"
   },
   "devDependencies": {
@@ -20,13 +23,17 @@
     "@types/node": "^20.0.0",
     "@types/react": "^19.2.13",
     "@types/react-dom": "^19.2.3",
+    "@typescript/native": "npm:typescript@^7.0.2",
     "@vitejs/plugin-react": "^4.5.2",
     "@wealthfolio/addon-sdk": "^3.11.0",
     "cors": "^2.8.5",
     "express": "^4.21.2",
+    "oxfmt": "^0.74.0",
+    "oxlint": "^1.89.0",
+    "oxlint-tsgolint": "^7.0.2005",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
-    "typescript": "^5.9.2",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
     "vite": "^7.1.5",
     "vitest": "^3.2.4"
   }
