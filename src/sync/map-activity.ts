@@ -208,8 +208,6 @@ export function mapActivity(a: WsActivity, ctx: MapCtx): MappedRow[] | Skip {
         isDraft: false,
         comment: ctx.tagInComment === false ? text : `${text} ${tag}`,
         sourceRecordId: sourceRecordId(a.canonicalId, suffix),
-        // Both legs of a conversion share the group so the host links them on import.
-        ...(suffix ? { sourceGroupId: a.canonicalId } : {}),
         ...f,
       },
     };

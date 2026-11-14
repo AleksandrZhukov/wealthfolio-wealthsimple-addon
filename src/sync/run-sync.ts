@@ -271,15 +271,6 @@ async function sync(
   const { pairs, unpaired } = detectPairs(rows, {
     accountIdByWs: new Map([...selectedIds].map((id) => [id, id])),
   });
-  // A shared group id lets the host keep the pair grouped at import; the link pass below still verifies.
-  const byTag = new Map(rows.map((r) => [r.tag, r]));
-  for (const p of pairs) {
-    const group = `ws:${p.outTag}`;
-    for (const t of [p.outTag, p.inTag]) {
-      const r = byTag.get(t);
-      if (r && !r.row.sourceGroupId) r.row.sourceGroupId = group;
-    }
-  }
 
   // ---- WF accounts ----
   const wsWithRows = new Set(rows.map((r) => r.ws.accountId));

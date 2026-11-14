@@ -164,7 +164,7 @@ describe('runSync', () => {
 
   it('a host that drops sourceRecordId keeps the comment tag and dedup still works', async () => {
     const s = await setup();
-    const strip = (rows: any[]) => rows.map(({ sourceRecordId, sourceGroupId, ...r }) => r);
+    const strip = (rows: any[]) => rows.map(({ sourceRecordId, ...r }) => r);
     s.activities.checkImport.mockImplementation(async (rows: any[]) => strip(rows));
     const orig = s.activities.import.getMockImplementation()!;
     s.activities.import.mockImplementation((rows: any[]) => orig(strip(rows)));
