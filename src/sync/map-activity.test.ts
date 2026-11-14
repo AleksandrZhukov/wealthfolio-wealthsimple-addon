@@ -340,7 +340,6 @@ describe('mapActivity rules', () => {
       ),
     )[0].row;
     expect(r.comment).toBe(`e-Transfer: Counterparty 6 ${wsTag('activity-test0001')}`);
-    expect(r.sourceSystem).toBe('wealthsimple-sync');
     expect(r.sourceRecordId).toBe('activity-test0001');
     const clean = rows(
       mapActivity(

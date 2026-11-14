@@ -30,8 +30,8 @@ importers:
         specifier: ^4.5.2
         version: 4.7.0(vite@7.3.7(@types/node@20.19.43))
       '@wealthfolio/addon-sdk':
-        specifier: ^3.11.0
-        version: 3.11.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: ^3.13.0
+        version: 3.13.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       cors:
         specifier: ^2.8.5
         version: 2.8.6
@@ -963,8 +963,8 @@ packages:
   '@vitest/utils@3.2.7':
     resolution: {integrity: sha512-x6BDOd7dyo3PFLY3I9/HJ25X/6OurhGXk2/B9gOZNPF7XDVjeBK4k01lQE5uvDpbuheErh91qYuE1E2OEjK3Rw==}
 
-  '@wealthfolio/addon-sdk@3.11.0':
-    resolution: {integrity: sha512-FJ5CH7wUWeDisTG9V3u3XjLt86OEoRj+hmvQG0sRKxEgJ13quhwgTh1vR29tGAfhDVOyDPJAt7h6xwlCoLNUig==}
+  '@wealthfolio/addon-sdk@3.13.0':
+    resolution: {integrity: sha512-YrwWPyYUaWNha83i4dUFa/uyQM3Tb72ZeAh2Bng+hrIKlrzWivVYFgmeEarxWATPadnX6zKjbn6Mg/b84exWnw==}
     engines: {node: '>=20.0.0'}
     peerDependencies:
       react: ^19.2.4
@@ -2206,7 +2206,7 @@ snapshots:
       loupe: 3.2.1
       tinyrainbow: 2.0.0
 
-  '@wealthfolio/addon-sdk@3.11.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@wealthfolio/addon-sdk@3.13.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)

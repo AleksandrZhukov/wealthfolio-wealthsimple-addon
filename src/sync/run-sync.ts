@@ -25,7 +25,7 @@ import {
   mapActivity,
   type MappedRow,
   type ResolvedSecurity,
-  SOURCE_SYSTEM,
+  STORED_ID_PREFIX,
   tagFromSourceRecordId,
   wsTag,
 } from './map-activity';
@@ -58,11 +58,11 @@ const lockFor = (id: string) => locks.get(id) ?? (locks.set(id, new AsyncLock())
 const cap = <T>(xs: T[]) => xs.slice(0, CAP);
 // Messages come from our own errors or the host; keep them short.
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e)).slice(0, 300);
-// One dedup key per stored row: from `sourceRecordId` on a patched host, else from the comment tag.
+// One dedup key per stored row: from `sourceRecordId` on a host that keeps it, else from the comment tag.
 // Rows imported by early builds carry the raw canonical id in the tag; normalise them to the hashed form.
 export const tagsOf = (a: ActivityDetails) => {
-  if (a.sourceSystem === SOURCE_SYSTEM && a.sourceRecordId)
-    return [tagFromSourceRecordId(a.sourceRecordId)];
+  if (a.sourceRecordId?.startsWith(STORED_ID_PREFIX))
+    return [tagFromSourceRecordId(a.sourceRecordId.slice(STORED_ID_PREFIX.length))];
   return [...(a.comment ?? '').matchAll(TAG)].map((m) => {
     const [id, sfx] = m[1].split('#');
     return id.includes('-') ? wsTag(id, sfx ? `#${sfx}` : '') : `[WS ${m[1]}]`;
@@ -79,7 +79,7 @@ const capKeys = (r: Record<string, number>): Record<string, number> => {
 
 /**
  * Does this host keep `sourceRecordId` on import? `checkImport` echoes the rows it understands, and an
- * unpatched host's serializer drops the field, so one side-effect-free probe row tells. Needs an
+ * older host's serializer drops the field, so one side-effect-free probe row tells. Needs an
  * existing account id; with none yet the answer stays unknown and the tag path is used.
  */
 export async function probeSourceFields(ctx: SyncCtx): Promise<boolean | undefined> {
@@ -95,7 +95,6 @@ export async function probeSourceFields(ctx: SyncCtx): Promise<boolean | undefin
       amount: '1',
       isValid: true,
       isDraft: true,
-      sourceSystem: SOURCE_SYSTEM,
       sourceRecordId: 'probe',
     },
   ]);
@@ -272,7 +271,7 @@ async function sync(
   const { pairs, unpaired } = detectPairs(rows, {
     accountIdByWs: new Map([...selectedIds].map((id) => [id, id])),
   });
-  // A shared group id lets a patched host link the pair at import; the link pass below still verifies.
+  // A shared group id lets the host keep the pair grouped at import; the link pass below still verifies.
   const byTag = new Map(rows.map((r) => [r.tag, r]));
   for (const p of pairs) {
     const group = `ws:${p.outTag}`;

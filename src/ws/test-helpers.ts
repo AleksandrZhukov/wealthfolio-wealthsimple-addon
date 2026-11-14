@@ -105,9 +105,12 @@ export function fakeHost(
         }),
       ),
       import: vi.fn(async (rows: any[]) => {
+        // Like the host, store the add-on's ID behind its namespace and default the source to CSV.
         for (const r of rows)
           stored.push({
             ...r,
+            sourceSystem: 'CSV',
+            sourceRecordId: r.sourceRecordId ? `addon:wealthsimple-sync:${r.sourceRecordId}` : null,
             id: `act-${++n}`,
             amount: r.amount ?? null,
             quantity: r.quantity ?? null,

@@ -15,11 +15,15 @@ export interface MapCtx {
   accountCurrency: string;
   security?: ResolvedSecurity;
   splitChildren?: WsSplitChild[];
-  /** Append the `[WS …]` tag to the comment. Needed on hosts that drop `sourceRecordId`. Default true. */
+  /** Append the `[WS …]` tag to the comment. Needed on hosts older than 3.13, which drop `sourceRecordId`. Default true. */
   tagInComment?: boolean;
 }
 
-export const SOURCE_SYSTEM = 'wealthsimple-sync';
+/**
+ * The host stores this add-on's `sourceRecordId` as `addon:<manifest id>:<id>`. `checkImport` and
+ * `import` strip the prefix, but `getAll` returns the stored value, so dedup has to strip it.
+ */
+export const STORED_ID_PREFIX = 'addon:wealthsimple-sync:';
 /** `sourceRecordId` for a WS activity: the canonical id plus the `#out`/`#in` leg suffix. */
 export const sourceRecordId = (canonicalId: string, suffix = '') => `${canonicalId}${suffix}`;
 /** Inverse of `sourceRecordId`, as the hashed tag, so both id schemes share one dedup key. */
@@ -203,9 +207,8 @@ export function mapActivity(a: WsActivity, ctx: MapCtx): MappedRow[] | Skip {
         isValid: true,
         isDraft: false,
         comment: ctx.tagInComment === false ? text : `${text} ${tag}`,
-        sourceSystem: SOURCE_SYSTEM,
         sourceRecordId: sourceRecordId(a.canonicalId, suffix),
-        // Both legs of a conversion share the group so a patched host links them on import.
+        // Both legs of a conversion share the group so the host links them on import.
         ...(suffix ? { sourceGroupId: a.canonicalId } : {}),
         ...f,
       },

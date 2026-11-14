@@ -1,6 +1,6 @@
 {
   "name": "wealthfolio-wealthsimple-addon",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "description": "Sync Wealthsimple accounts and activities into Wealthfolio",
   "type": "module",
   "main": "dist/addon.js",
@@ -25,7 +25,7 @@
     "@types/react-dom": "^19.2.3",
     "@typescript/native": "npm:typescript@^7.0.2",
     "@vitejs/plugin-react": "^4.5.2",
-    "@wealthfolio/addon-sdk": "^3.11.0",
+    "@wealthfolio/addon-sdk": "^3.13.0",
     "cors": "^2.8.5",
     "express": "^4.21.2",
     "oxfmt": "^0.74.0",

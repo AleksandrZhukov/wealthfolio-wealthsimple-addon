@@ -109,7 +109,8 @@ describe('runSync', () => {
     expect(s.stored).toHaveLength(imported);
     expect(r.accounts.reduce((n, a) => n + a.failedTotal, 0)).toBe(0);
 
-    const idOf = (cid: string) => s.stored.find((a) => a.sourceRecordId === cid).id;
+    const idOf = (cid: string) =>
+      s.stored.find((a) => a.sourceRecordId === `addon:wealthsimple-sync:${cid}`).id;
     expect(s.activities.linkTransfer).toHaveBeenCalledTimes(1);
     expect(s.activities.linkTransfer).toHaveBeenCalledWith(
       idOf('activity-test0037'),
@@ -130,25 +131,22 @@ describe('runSync', () => {
     expect((await getRun(s.ctx, C))?.accounts).toHaveLength(OPEN.length);
   });
 
-  it('dedup key comes from sourceRecordId on a patched host, else from the comment tag', () => {
+  it('dedup key comes from the host-prefixed sourceRecordId, else from the comment tag', () => {
     const id = 'activity-test0001';
     expect(
       tagsOf({
-        sourceSystem: 'wealthsimple-sync',
-        sourceRecordId: id,
+        sourceRecordId: `addon:wealthsimple-sync:${id}`,
         comment: 'Deposit: Employer',
       } as any),
     ).toEqual([wsTag(id)]);
     expect(
-      tagsOf({
-        sourceSystem: 'wealthsimple-sync',
-        sourceRecordId: `${id}#in`,
-        comment: 'x',
-      } as any),
+      tagsOf({ sourceRecordId: `addon:wealthsimple-sync:${id}#in`, comment: 'x' } as any),
     ).toEqual([wsTag(id, '#in')]);
-    expect(
-      tagsOf({ sourceSystem: 'CSV', sourceRecordId: null, comment: `Deposit ${wsTag(id)}` } as any),
-    ).toEqual([wsTag(id)]);
+    expect(tagsOf({ sourceRecordId: null, comment: `Deposit ${wsTag(id)}` } as any)).toEqual([
+      wsTag(id),
+    ]);
+    // Another source's ID is not ours, even when it looks like a WS id.
+    expect(tagsOf({ sourceRecordId: id, comment: 'x' } as any)).toEqual([]);
   });
 
   it('probes the host once: a host that echoes sourceRecordId gets tag-less comments from the first import', async () => {
@@ -157,17 +155,16 @@ describe('runSync', () => {
     expect((await getSettings(s.ctx)).hostSourceFields).toBe(true);
     expect(s.stored.length).toBeGreaterThan(0);
     expect(s.stored.every((a) => !/\[WS /.test(a.comment ?? ''))).toBe(true);
-    expect(s.stored.every((a) => a.sourceSystem === 'wealthsimple-sync' && a.sourceRecordId)).toBe(
-      true,
-    );
+    expect(
+      s.stored.every((a) => a.sourceRecordId?.startsWith('addon:wealthsimple-sync:activity-')),
+    ).toBe(true);
     // The probe row is never imported.
-    expect(s.stored.some((a) => a.sourceRecordId === 'probe')).toBe(false);
+    expect(s.stored.some((a) => a.sourceRecordId?.endsWith(':probe'))).toBe(false);
   });
 
   it('a host that drops sourceRecordId keeps the comment tag and dedup still works', async () => {
     const s = await setup();
-    const strip = (rows: any[]) =>
-      rows.map(({ sourceSystem, sourceRecordId, sourceGroupId, ...r }) => r);
+    const strip = (rows: any[]) => rows.map(({ sourceRecordId, sourceGroupId, ...r }) => r);
     s.activities.checkImport.mockImplementation(async (rows: any[]) => strip(rows));
     const orig = s.activities.import.getMockImplementation()!;
     s.activities.import.mockImplementation((rows: any[]) => orig(strip(rows)));
@@ -207,7 +204,9 @@ describe('runSync', () => {
   it('moves rows imported at midnight to the WS time, keeping comments and bare dates', async () => {
     const s = await setup();
     await runSync(s.ctx, C);
-    const card = s.stored.find((a) => a.sourceRecordId === 'activity-test0038');
+    const card = s.stored.find(
+      (a) => a.sourceRecordId === 'addon:wealthsimple-sync:activity-test0038',
+    );
     const dateOnly = s.stored.find((a) => !a.date.includes('T'));
     const comment = card.comment;
     const timed = s.stored.filter((a) => a.date.includes('T')).length;
