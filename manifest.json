@@ -10,6 +10,8 @@
   "enabled": true,
   "hostDependencies": {
     "@wealthfolio/addon-sdk": "^3.10.0",
+    "@wealthfolio/ui": "^3.13.0",
+    "lucide-react": "^1.70.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },
