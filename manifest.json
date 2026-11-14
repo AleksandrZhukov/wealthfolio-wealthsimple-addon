@@ -1,7 +1,7 @@
 {
   "id": "wealthsimple-sync",
   "name": "Wealthsimple Sync",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "description": "Sync Wealthsimple accounts and activities into Wealthfolio",
   "author": "Aleksandr Zhukov",
   "main": "dist/addon.js",
@@ -76,7 +76,13 @@
       "category": "spending",
       "functions": [
         "isEnabled",
-        "getSettings",
+        "getSettings"
+      ],
+      "purpose": "Check whether the spending tracker is on and which accounts it tracks"
+    },
+    {
+      "category": "spending-settings",
+      "functions": [
         "updateSettings"
       ],
       "purpose": "Add newly created Cash and Credit card accounts to the spending tracker when it is enabled"
