@@ -1,7 +1,7 @@
 {
   "id": "wealthsimple-sync",
   "name": "Wealthsimple Sync",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "Sync Wealthsimple accounts and activities into Wealthfolio",
   "author": "Aleksandr Zhukov",
   "main": "dist/addon.js",
@@ -34,11 +34,12 @@
         "getAll",
         "checkImport",
         "import",
+        "saveMany",
         "getTransferPair",
         "linkTransfer",
         "unlinkTransfer"
       ],
-      "purpose": "Skip activities already imported, import new ones and link transfer legs"
+      "purpose": "Skip activities already imported, import new ones, fix their times and link transfer legs"
     },
     {
       "category": "portfolio",

@@ -204,6 +204,25 @@ describe('runSync', () => {
     expect(s.stored).toHaveLength(total);
   });
 
+  it('moves rows imported at midnight to the WS time, keeping comments and bare dates', async () => {
+    const s = await setup();
+    await runSync(s.ctx, C);
+    const card = s.stored.find((a) => a.sourceRecordId === 'activity-test0038');
+    const dateOnly = s.stored.find((a) => !a.date.includes('T'));
+    const comment = card.comment;
+    const timed = s.stored.filter((a) => a.date.includes('T')).length;
+    for (const a of s.stored) a.date = a.date.slice(0, 10);
+
+    const r = await runSync(s.ctx, C, { full: true });
+    expect(r.redated).toBe(timed);
+    expect(card.date).toMatch(/T.*Z$/);
+    expect(card.comment).toBe(comment);
+    expect(dateOnly.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+
+    const again = await runSync(s.ctx, C, { full: true });
+    expect(again.redated).toBeUndefined();
+  });
+
   it('a checkImport failure goes to pending, holds the cursor and is retried', async () => {
     let bad = true;
     const s = await setup({

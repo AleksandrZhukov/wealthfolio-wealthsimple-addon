@@ -88,6 +88,7 @@ export default function SyncResults({ ctx, connId, go }: { ctx: UiCtx; connId?: 
         items={r.skippedAccounts.map((x) => `${x.wsAccountId}: ${x.reason}`)}
       />
       <div>Transfers linked: {r.transfersLinked}</div>
+      {r.redated ? <div>Times updated: {r.redated}</div> : null}
       <List title="Unpaired transfers" total={r.unpairedTotal} items={r.unpaired} />
       <List title="Changed upstream" total={r.changedUpstreamTotal} items={r.changedUpstream} />
       <List

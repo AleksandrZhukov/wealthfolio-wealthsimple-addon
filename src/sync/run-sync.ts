@@ -1,4 +1,4 @@
-import type { AddonContext, ActivityDetails } from '@wealthfolio/addon-sdk';
+import type { AddonContext, ActivityDetails, ActivityUpdate } from '@wealthfolio/addon-sdk';
 import { AsyncLock, withLock } from '../lib/async-lock';
 import { importValidated } from '../lib/validated-import';
 import {
@@ -319,6 +319,7 @@ async function sync(
   say(`Checking ${usable.length} rows for duplicates`);
   await load();
   const fresh: MappedRow[] = [];
+  const redate: ActivityUpdate[] = [];
   let changed = 0;
   for (const r of usable) {
     const have = existing.get(r.tag);
@@ -327,6 +328,19 @@ async function sync(
       continue;
     }
     stat.get(r.ws.accountId)!.duplicates++;
+    // Existing rows stored without the WS time sit at midnight and get patched. Bare-date rows are
+    // skipped: the host pins those to midnight in the user's zone, so their instants never match.
+    const date = r.row.date as string; // toWfDate output
+    if (date.includes('T') && Date.parse(date) !== new Date(have.date).getTime())
+      redate.push({
+        id: have.id,
+        accountId: have.accountId,
+        activityType: have.activityType,
+        activityDate: date,
+        currency: have.currency,
+        // The host update replaces notes, so the current comment has to travel with the patch.
+        comment: have.comment ?? null,
+      });
     const differs = (a: unknown, b: string | null) =>
       a != null && b != null && Number(a) !== Number(b);
     if (differs(r.row.amount, have.amount) || differs(r.row.quantity, have.quantity)) {
@@ -335,6 +349,11 @@ async function sync(
     }
   }
   report.changedUpstreamTotal = changed;
+  if (redate.length) {
+    say(`Updating the time of ${redate.length} existing rows`);
+    const res = await ctx.api.activities.saveMany({ updates: redate });
+    report.redated = res.updated.length;
+  }
 
   // ---- import ----
   say(fresh.length ? `Importing ${fresh.length} new rows` : 'Nothing new to import');

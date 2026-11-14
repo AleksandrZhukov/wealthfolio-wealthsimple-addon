@@ -64,6 +64,8 @@ export interface RunReport {
   unpairedTotal: number;
   changedUpstream: string[];
   changedUpstreamTotal: number;
+  /** Existing rows whose date was moved to the WS time; absent in reports from older versions. */
+  redated?: number;
   positionDiffs: { symbol: string; ws: string; wf: string }[];
 }
 

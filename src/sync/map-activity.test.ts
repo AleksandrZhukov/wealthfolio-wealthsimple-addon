@@ -118,7 +118,7 @@ describe('mapActivity table', () => {
         out[0].row.comment!.endsWith(` ${wsTag('activity-test0001', '#out')}`),
     ).toBe(true);
     expect(out[0].row.accountId).toBe('wf-1');
-    expect(out[0].row.date).toBe('2026-10-17');
+    expect(out[0].row.date).toBe('2026-10-17T15:00:00.000Z');
   });
 
   it('covers every MAPPED_TYPES entry', () => {
@@ -385,9 +385,13 @@ describe('phase0 fixture', () => {
     for (const { r } of p) expect(Number(rows(r)[0].row.amount)).toBeGreaterThan(0);
   });
 
-  it('dates are Toronto dates', () => {
-    const e = mapped.find(({ n }) => n.occurredAt.startsWith('2026-10-17T03:11:36'))!;
-    expect(rows(e.r)[0].row.date).toBe('2026-10-16');
+  it('timed rows keep their time, Toronto-midnight rows are bare dates', () => {
+    const timed = mapped.find(({ n }) => n.occurredAt.startsWith('2026-10-17T03:11:36'))!;
+    expect(rows(timed.r)[0].row.date).toBe('2026-10-17T03:11:36.000Z');
+    const dateOnly = mapped.find(
+      ({ n, r }) => n.occurredAt.startsWith('2026-10-01T04:00:00') && !('skip' in r),
+    )!;
+    expect(rows(dateOnly.r)[0].row.date).toBe('2026-10-01');
   });
 
   it('detects the credit-card payment pair', () => {

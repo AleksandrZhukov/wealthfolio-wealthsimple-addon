@@ -124,6 +124,15 @@ export function fakeHost(
           },
         };
       }),
+      saveMany: vi.fn(async (req: { updates?: any[] }) => {
+        const updated = (req.updates ?? []).map((u) => {
+          const a = stored.find((x) => x.id === u.id)!;
+          a.date = u.activityDate;
+          a.comment = u.comment;
+          return a;
+        });
+        return { created: [], updated, deleted: [], createdMappings: [], errors: [] };
+      }),
       getTransferPair: vi.fn(async (id: string) => pairOf(id)),
       linkTransfer: vi.fn(async (a: string, b: string) => {
         const [o, i] =
