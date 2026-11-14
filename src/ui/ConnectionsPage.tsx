@@ -1,3 +1,27 @@
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  EmptyPlaceholder,
+  Input,
+  Label,
+  Page,
+  PageContent,
+  PageHeader,
+} from '@wealthfolio/ui';
+import { KeyRound, Loader2, Pencil, PiggyBank, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
   deleteConnectionState,
@@ -10,23 +34,25 @@ import {
   type Settings,
 } from '../state';
 import { progress, runSync, syncAll } from '../sync/run-sync';
-import { Btn, errText, s, type Go, type UiCtx, Spinner } from './common';
+import { ErrorText, errText, type Go, type UiCtx } from './common';
 
-const statusText = (c: Connection) =>
-  c.status === 'ok'
-    ? 'OK'
-    : c.status === 'needsLogin'
-      ? 'Needs login'
-      : c.status === 'syncing'
-        ? 'Syncing…'
-        : `Error: ${c.lastError ?? 'unknown'}`;
+const StatusBadge = ({ status }: { status: Connection['status'] }) =>
+  status === 'ok' ? (
+    <Badge variant="success-subtle">OK</Badge>
+  ) : status === 'needsLogin' ? (
+    <Badge variant="warning-subtle">Needs login</Badge>
+  ) : status === 'syncing' ? (
+    <Badge variant="secondary">Syncing…</Badge>
+  ) : (
+    <Badge variant="destructive-subtle">Error</Badge>
+  );
 
 export default function ConnectionsPage({ ctx, go }: { ctx: UiCtx; go: Go }) {
   const [conns, setConns] = useState<Connection[] | null>(null);
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [settings, setSettingsState] = useState<Settings | null>(null);
   const [hours, setHours] = useState('');
-  const [confirm, setConfirm] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState<Connection | null>(null);
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
   const [error, setError] = useState('');
   // Set on click so the buttons lock and the progress line shows before storage catches up.
@@ -91,113 +117,210 @@ export default function ConnectionsPage({ ctx, go }: { ctx: UiCtx; go: Go }) {
     .sort((a, b) => b.lastSyncAt!.localeCompare(a.lastSyncAt!))[0];
 
   return (
-    <div style={s.page}>
-      <div style={{ ...s.row, justifyContent: 'space-between' }}>
-        <h2>Wealthsimple Sync</h2>
-        <div style={s.row}>
-          <Btn onClick={() => go({ name: 'login' })}>Add connection</Btn>
-          <Btn disabled={!conns.length || running} onClick={sync(() => syncAll(ctx))}>
-            Sync all
-          </Btn>
-        </div>
-      </div>
-      {error && <div style={s.err}>{error}</div>}
-      {conns.length === 0 && <div style={s.muted}>No connections yet.</div>}
-      {conns.map((c) => (
-        <div key={c.id} style={s.card}>
-          <div style={{ ...s.row, justifyContent: 'space-between' }}>
-            {renaming?.id === c.id ? (
-              <span style={s.row}>
-                <input
-                  style={s.input}
-                  value={renaming.name}
-                  onChange={(e) => setRenaming({ id: c.id, name: e.target.value })}
-                />
-                <Btn
-                  onClick={guard(async () => {
-                    if (renaming.name.trim())
-                      await updateConnection(ctx, c.id, { name: renaming.name.trim() });
-                    setRenaming(null);
-                  })}
-                >
-                  Save
-                </Btn>
-                <Btn onClick={() => setRenaming(null)}>Cancel</Btn>
-              </span>
-            ) : (
-              <strong>{c.name}</strong>
+    <Page>
+      <PageHeader
+        heading="Wealthsimple Sync"
+        actions={
+          <>
+            {latest && (
+              <Button variant="ghost" onClick={() => go({ name: 'results', connId: latest.id })}>
+                Last results
+              </Button>
             )}
-            <span style={c.status === 'error' ? s.err : undefined}>{statusText(c)}</span>
-          </div>
-          {(progress.has(c.id) || c.status === 'syncing') && (
-            <div style={s.progress}>
-              <Spinner /> {progress.get(c.id) ?? 'Starting sync'}
-            </div>
-          )}
-          <div style={s.muted}>
-            Last sync: {c.lastSyncAt ? new Date(c.lastSyncAt).toLocaleString() : 'never'} ·{' '}
-            {counts[c.id] ?? 0} synced accounts
-          </div>
-          <div style={s.row}>
-            <Btn disabled={running} onClick={sync(() => runSync(ctx, c.id))}>
-              Sync now
-            </Btn>
-            <Btn disabled={running} onClick={() => go({ name: 'accounts', connId: c.id })}>
-              Accounts…
-            </Btn>
-            <Btn onClick={() => setRenaming({ id: c.id, name: c.name })}>Rename</Btn>
-            <Btn disabled={running} onClick={() => go({ name: 'login', connId: c.id })}>
-              Log in again
-            </Btn>
-            <Btn onClick={() => go({ name: 'results', connId: c.id })}>Results</Btn>
-            <Btn disabled={running} onClick={() => setConfirm(c.id)}>
-              Remove
-            </Btn>
-          </div>
-          {confirm === c.id && (
-            <div style={s.row}>
-              <span>
-                Remove this connection? Its Wealthfolio accounts and activities are not touched.
-              </span>
-              <Btn
-                onClick={guard(async () => {
-                  await deleteConnectionState(ctx, c.id);
-                  setConfirm(null);
-                })}
-              >
-                Remove
-              </Btn>
-              <Btn onClick={() => setConfirm(null)}>Cancel</Btn>
-            </div>
-          )}
-        </div>
-      ))}
-      <div style={s.row}>
-        <label>
-          Sync every{' '}
-          <input
-            style={{ ...s.input, width: 64 }}
-            type="number"
-            min={1}
-            max={168}
-            value={hours}
-            onChange={(e) => setHours(e.target.value)}
-          />{' '}
-          hours
-        </label>
-        <Btn onClick={saveHours}>Save</Btn>
-        {latest && (
-          <Btn onClick={() => go({ name: 'results', connId: latest.id })}>Last results</Btn>
+            <Button
+              variant="outline"
+              disabled={!conns.length || running}
+              onClick={sync(() => syncAll(ctx))}
+            >
+              <RefreshCw className="size-4" />
+              Sync all
+            </Button>
+            <Button onClick={() => go({ name: 'login' })}>
+              <Plus className="size-4" />
+              Add connection
+            </Button>
+          </>
+        }
+      />
+      <PageContent>
+        <ErrorText>{error}</ErrorText>
+
+        {conns.length === 0 ? (
+          <EmptyPlaceholder icon={<PiggyBank />} title="No connections yet">
+            <Button onClick={() => go({ name: 'login' })}>
+              <Plus className="size-4" />
+              Add connection
+            </Button>
+          </EmptyPlaceholder>
+        ) : (
+          <Card className="divide-y overflow-hidden">
+            <CardHeader>
+              <CardTitle>Connections</CardTitle>
+            </CardHeader>
+            {conns.map((c) => {
+              const syncing = progress.has(c.id) || c.status === 'syncing';
+              return (
+                <div key={c.id} className="flex items-center justify-between gap-4 px-6 py-4">
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex items-center gap-2">
+                      {renaming?.id === c.id ? (
+                        <>
+                          <Input
+                            aria-label="Connection name"
+                            value={renaming.name}
+                            onChange={(e) => setRenaming({ id: c.id, name: e.target.value })}
+                          />
+                          <Button
+                            size="sm"
+                            onClick={guard(async () => {
+                              if (renaming.name.trim())
+                                await updateConnection(ctx, c.id, { name: renaming.name.trim() });
+                              setRenaming(null);
+                            })}
+                          >
+                            Save
+                          </Button>
+                          <Button size="sm" variant="ghost" onClick={() => setRenaming(null)}>
+                            Cancel
+                          </Button>
+                        </>
+                      ) : (
+                        <span className="font-medium">{c.name}</span>
+                      )}
+                      <StatusBadge status={c.status} />
+                    </div>
+                    {c.status === 'error' && <ErrorText>{c.lastError ?? 'unknown'}</ErrorText>}
+                    {syncing && (
+                      <div className="text-muted-foreground flex items-center gap-2 text-sm">
+                        <Loader2 className="size-4 animate-spin" />
+                        {progress.get(c.id) ?? 'Starting sync'}
+                      </div>
+                    )}
+                    <p className="text-muted-foreground text-sm">
+                      Last sync: {c.lastSyncAt ? new Date(c.lastSyncAt).toLocaleString() : 'never'}{' '}
+                      · {counts[c.id] ?? 0} synced accounts
+                    </p>
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-1">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={running}
+                      onClick={sync(() => runSync(ctx, c.id))}
+                    >
+                      <RefreshCw className={syncing ? 'size-4 animate-spin' : 'size-4'} />
+                      Sync now
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={running}
+                      onClick={() => go({ name: 'accounts', connId: c.id })}
+                    >
+                      Accounts
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => go({ name: 'results', connId: c.id })}
+                    >
+                      Results
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label="Rename"
+                      title="Rename"
+                      onClick={() => setRenaming({ id: c.id, name: c.name })}
+                    >
+                      <Pencil className="size-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label="Log in again"
+                      title="Log in again"
+                      disabled={running}
+                      onClick={() => go({ name: 'login', connId: c.id })}
+                    >
+                      <KeyRound className="size-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label="Remove"
+                      title="Remove"
+                      disabled={running}
+                      onClick={() => setConfirm(c)}
+                    >
+                      <Trash2 className="text-destructive size-4" />
+                    </Button>
+                  </div>
+                </div>
+              );
+            })}
+          </Card>
         )}
-      </div>
-      <div style={s.muted}>
-        Host keeps source record ids:{' '}
-        {settings.hostSourceFields === undefined
-          ? 'unknown until the first sync'
-          : settings.hostSourceFields
-            ? 'yes, comments stay clean'
-            : 'no, a [WS …] tag is kept in each comment'}
-      </div>
-    </div>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Schedule</CardTitle>
+            <CardDescription>Sync all connections in the background.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-end gap-2">
+              <div className="space-y-2">
+                <Label htmlFor="ws-sync-hours">Sync every (hours)</Label>
+                <Input
+                  id="ws-sync-hours"
+                  className="w-24"
+                  type="number"
+                  min={1}
+                  max={168}
+                  value={hours}
+                  onChange={(e) => setHours(e.target.value)}
+                />
+              </div>
+              <Button variant="outline" onClick={saveHours}>
+                Save
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+
+        <p className="text-muted-foreground text-xs">
+          Host keeps source record ids:{' '}
+          {settings.hostSourceFields === undefined
+            ? 'unknown until the first sync'
+            : settings.hostSourceFields
+              ? 'yes, comments stay clean'
+              : 'no, a [WS …] tag is kept in each comment'}
+        </p>
+      </PageContent>
+
+      <AlertDialog open={!!confirm} onOpenChange={(open) => !open && setConfirm(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remove connection</AlertDialogTitle>
+            <AlertDialogDescription>
+              Remove {confirm?.name}? Its Wealthfolio accounts and activities are not touched.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              onClick={guard(async () => {
+                if (confirm) await deleteConnectionState(ctx, confirm.id);
+                setConfirm(null);
+              })}
+            >
+              Remove
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </Page>
   );
 }

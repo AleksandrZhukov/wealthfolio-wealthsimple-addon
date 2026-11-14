@@ -1,3 +1,21 @@
+import {
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Checkbox,
+  Input,
+  Page,
+  PageContent,
+  PageHeader,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@wealthfolio/ui';
 import { useEffect, useState } from 'react';
 import {
   getAccounts,
@@ -12,7 +30,7 @@ import { progress, runSync } from '../sync/run-sync';
 import { fetchAccounts } from '../ws/api';
 import { withSession } from '../ws/session';
 import type { WsAccount } from '../ws/types';
-import { Btn, errText, s, type Go, type UiCtx } from './common';
+import { ErrorText, Field, errText, type Go, type UiCtx } from './common';
 
 interface Row {
   ws: WsAccount;
@@ -74,13 +92,16 @@ export default function AccountPicker({ ctx, connId, go }: { ctx: UiCtx; connId:
     })().catch((e) => setError(errText(e)));
   }, []);
 
+  const back = () => go({ name: 'list' });
   if (!conn || !rows) {
-    return (
-      <div style={s.page}>
-        {error && <div style={s.err}>{error}</div>}
-        {error && <Btn onClick={() => go({ name: 'list' })}>Back</Btn>}
-      </div>
-    );
+    return error ? (
+      <Page>
+        <PageHeader heading="Accounts" onBack={back} />
+        <PageContent>
+          <ErrorText>{error}</ErrorText>
+        </PageContent>
+      </Page>
+    ) : null;
   }
 
   const toggle = (id: string) =>
@@ -112,81 +133,99 @@ export default function AccountPicker({ ctx, connId, go }: { ctx: UiCtx; connId:
       setBusy(false);
     }
   };
+  const disabled = busy || progress.size > 0;
   return (
-    <div style={s.page}>
-      <h2>Accounts: {conn.name}</h2>
-      <label>
-        Sync from{' '}
-        <input
-          style={s.input}
-          type="date"
-          value={syncFrom}
-          onChange={(e) => setSyncFrom(e.target.value)}
-        />
-      </label>
-      <table style={s.table}>
-        <thead>
-          <tr>
-            {['', 'Account', 'Type', 'Currency', 'Status', ''].map((h, i) => (
-              <th key={i} style={s.cell}>
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.ws.id} style={{ opacity: r.disabledReason ? 0.55 : 1 }}>
-              <td style={s.cell}>
-                <input
-                  type="checkbox"
-                  checked={checked.has(r.ws.id)}
-                  disabled={!!r.disabledReason}
-                  onChange={() => toggle(r.ws.id)}
+    <Page>
+      <PageHeader heading={`Accounts: ${conn.name}`} onBack={back} />
+      <PageContent>
+        <Card>
+          <CardHeader>
+            <CardTitle>Accounts to sync</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="max-w-xs">
+              <Field id="ws-sync-from" label="Sync from">
+                <Input
+                  id="ws-sync-from"
+                  type="date"
+                  value={syncFrom}
+                  onChange={(e) => setSyncFrom(e.target.value)}
                 />
-              </td>
-              <td style={s.cell}>{r.ws.nickname || r.ws.id}</td>
-              <td style={s.cell}>{r.ws.unifiedAccountType}</td>
-              <td style={s.cell}>{r.ws.currency}</td>
-              <td style={s.cell}>{r.ws.status}</td>
-              <td style={s.cell}>{r.disabledReason}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {error && <div style={s.err}>{error}</div>}
-      <div style={s.row}>
-        <Btn
-          disabled={busy || progress.size > 0}
-          onClick={act(async () => {
-            await save();
-            go({ name: 'list' });
-          })}
-        >
-          Save
-        </Btn>
-        <Btn
-          disabled={busy || progress.size > 0}
-          onClick={act(async () => {
-            await save();
-            go({ name: 'list' });
-            await runSync(ctx, connId);
-          })}
-        >
-          Save and sync now
-        </Btn>
-        <Btn
-          disabled={busy || progress.size > 0}
-          onClick={act(async () => {
-            await save();
-            go({ name: 'list' });
-            await runSync(ctx, connId, { full: true });
-          })}
-        >
-          Full re-sync
-        </Btn>
-        <Btn onClick={() => go({ name: 'list' })}>Cancel</Btn>
-      </div>
-    </div>
+              </Field>
+            </div>
+            <Table>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  {['', 'Account', 'Type', 'Currency', 'Status', ''].map((h, i) => (
+                    <TableHead key={i}>{h}</TableHead>
+                  ))}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {rows.map((r) => (
+                  <TableRow
+                    key={r.ws.id}
+                    className={
+                      r.disabledReason ? 'opacity-50 hover:bg-transparent' : 'hover:bg-transparent'
+                    }
+                  >
+                    <TableCell>
+                      <Checkbox
+                        aria-label={r.ws.nickname || r.ws.id}
+                        checked={checked.has(r.ws.id)}
+                        disabled={!!r.disabledReason}
+                        onCheckedChange={() => toggle(r.ws.id)}
+                      />
+                    </TableCell>
+                    <TableCell className="font-medium">{r.ws.nickname || r.ws.id}</TableCell>
+                    <TableCell>{r.ws.unifiedAccountType}</TableCell>
+                    <TableCell>{r.ws.currency}</TableCell>
+                    <TableCell>{r.ws.status}</TableCell>
+                    <TableCell className="text-muted-foreground">{r.disabledReason}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+        <ErrorText>{error}</ErrorText>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            disabled={disabled}
+            onClick={act(async () => {
+              await save();
+              back();
+            })}
+          >
+            Save
+          </Button>
+          <Button
+            variant="outline"
+            disabled={disabled}
+            onClick={act(async () => {
+              await save();
+              back();
+              await runSync(ctx, connId);
+            })}
+          >
+            Save and sync now
+          </Button>
+          <Button
+            variant="outline"
+            disabled={disabled}
+            onClick={act(async () => {
+              await save();
+              back();
+              await runSync(ctx, connId, { full: true });
+            })}
+          >
+            Full re-sync
+          </Button>
+          <Button variant="ghost" onClick={back}>
+            Cancel
+          </Button>
+        </div>
+      </PageContent>
+    </Page>
   );
 }

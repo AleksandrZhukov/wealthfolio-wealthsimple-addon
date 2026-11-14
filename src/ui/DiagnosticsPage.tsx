@@ -1,3 +1,18 @@
+import {
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Checkbox,
+  Input,
+  Label,
+  Page,
+  PageContent,
+  PageHeader,
+  Textarea,
+} from '@wealthfolio/ui';
 import { useRef, useState } from 'react';
 import type { AddonContext } from '@wealthfolio/addon-sdk';
 import { createAnonymizer } from '../dev/anonymize';
@@ -237,76 +252,82 @@ export default function DiagnosticsPage({ ctx }: { ctx: Ctx }) {
   });
 
   const input = (v: string, set: (s: string) => void, ph: string, type = 'text') => (
-    <input
-      type={type}
-      value={v}
-      placeholder={ph}
-      onChange={(e) => set(e.target.value)}
-      style={{ marginRight: 8 }}
-    />
+    <Input type={type} value={v} placeholder={ph} onChange={(e) => set(e.target.value)} />
   );
   const btn = (label: string, onClick: () => void) => (
-    <button onClick={onClick} style={{ marginRight: 8, marginBottom: 8 }}>
+    <Button variant="outline" size="sm" onClick={onClick}>
       {label}
-    </button>
+    </Button>
+  );
+  const check = (id: string, on: boolean, set: (b: boolean) => void, label: string) => (
+    <div className="flex items-center gap-2">
+      <Checkbox id={id} checked={on} onCheckedChange={(b) => set(b)} />
+      <Label htmlFor={id}>{label}</Label>
+    </div>
   );
 
   return (
-    <div style={{ padding: 16, fontFamily: 'sans-serif', fontSize: 14 }}>
-      <h2>Wealthsimple Diagnostics (Phase 0)</h2>
-      <p>Dev-only. Never logs request headers, request bodies, tokens, password or OTP.</p>
-      <div>{btn('A. Unauthenticated GraphQL', stepA)}</div>
-      <div>
-        {input(email, setEmail, 'email')}
-        {input(password, setPassword, 'password', 'password')}
-        {input(otp, setOtp, 'OTP (optional)')}
-        {input(deviceId, setDeviceId, 'x-ws-device-id override (wssdi cookie)')}
-        <label>
-          <input
-            type="checkbox"
-            checked={profileUndefined}
-            onChange={(e) => setProfileUndefined(e.target.checked)}
-          />{' '}
-          x-ws-profile: undefined on login (as the web app)
-        </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={echoClaim}
-            onChange={(e) => setEchoClaim(e.target.checked)}
-          />{' '}
-          echo authenticated-claim on OTP retry
-        </label>
-        {input(clientId, setClientId, 'client_id override')}
-        {btn('B. Login', stepB)}
-      </div>
-      <div>
-        {btn('C. Token info', stepC)}
-        {btn('D. Refresh + replay', stepD)}
-        {btn('E. Accounts', stepE)}
-        {btn('F. Activities page', stepF)}
-        {btn('G. Build fixtures', stepG)}
-        {btn('Wipe secrets', wipe)}
-      </div>
-      <pre
-        style={{
-          background: '#111',
-          color: '#ddd',
-          padding: 8,
-          minHeight: 200,
-          whiteSpace: 'pre-wrap',
-        }}
-      >
-        {log.join('\n')}
-      </pre>
-      {fixture && (
-        <textarea
-          readOnly
-          value={fixture}
-          onFocus={(e) => e.target.select()}
-          style={{ width: '100%', height: 300 }}
-        />
-      )}
-    </div>
+    <Page>
+      <PageHeader heading="Wealthsimple Diagnostics (Phase 0)" />
+      <PageContent>
+        <Card>
+          <CardHeader>
+            <CardTitle>Steps</CardTitle>
+            <CardDescription>
+              Dev-only. Never logs request headers, request bodies, tokens, password or OTP.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex flex-wrap gap-2">{btn('A. Unauthenticated GraphQL', stepA)}</div>
+            <div className="grid gap-2 md:grid-cols-2">
+              {input(email, setEmail, 'email')}
+              {input(password, setPassword, 'password', 'password')}
+              {input(otp, setOtp, 'OTP (optional)')}
+              {input(deviceId, setDeviceId, 'x-ws-device-id override (wssdi cookie)')}
+              {input(clientId, setClientId, 'client_id override')}
+            </div>
+            {check(
+              'ws-diag-profile',
+              profileUndefined,
+              setProfileUndefined,
+              'x-ws-profile: undefined on login (as the web app)',
+            )}
+            {check(
+              'ws-diag-echo',
+              echoClaim,
+              setEchoClaim,
+              'echo authenticated-claim on OTP retry',
+            )}
+            <div className="flex flex-wrap gap-2">
+              {btn('B. Login', stepB)}
+              {btn('C. Token info', stepC)}
+              {btn('D. Refresh + replay', stepD)}
+              {btn('E. Accounts', stepE)}
+              {btn('F. Activities page', stepF)}
+              {btn('G. Build fixtures', stepG)}
+              {btn('Wipe secrets', wipe)}
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Log</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <pre className="bg-muted min-h-80 whitespace-pre-wrap rounded-md p-3 font-mono text-xs">
+              {log.join('\n')}
+            </pre>
+            {fixture && (
+              <Textarea
+                readOnly
+                className="h-75 font-mono text-xs"
+                value={fixture}
+                onFocus={(e) => e.target.select()}
+              />
+            )}
+          </CardContent>
+        </Card>
+      </PageContent>
+    </Page>
   );
 }

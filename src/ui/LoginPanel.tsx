@@ -1,3 +1,15 @@
+import {
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Input,
+  Page,
+  PageContent,
+  PageHeader,
+} from '@wealthfolio/ui';
+import { Loader2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
   getConnections,
@@ -8,7 +20,7 @@ import {
 } from '../state';
 import { addOrRelogin } from '../ws/session';
 import { uuid } from '../ws/client';
-import { Btn, Field, errText, s, type UiCtx } from './common';
+import { ErrorText, Field, errText, type UiCtx } from './common';
 
 export default function LoginPanel(p: {
   ctx: UiCtx;
@@ -117,84 +129,94 @@ export default function LoginPanel(p: {
     }
   };
 
+  const cancel = () => {
+    wipe();
+    p.onCancel();
+  };
+
   return (
-    <div style={s.page}>
-      <h2>{p.connId ? 'Log in again' : 'Add connection'}</h2>
-      <div style={{ ...s.card, maxWidth: 480 }}>
-        {!p.connId && (
-          <Field label="Name (becomes the account group, e.g. Alex)">
-            <input style={s.input} value={name} onChange={(e) => setName(e.target.value)} />
-          </Field>
-        )}
-        <Field label="Email">
-          <input
-            style={s.input}
-            value={email}
-            disabled={needOtp}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-        </Field>
-        <Field label="Password">
-          <input
-            style={s.input}
-            type="password"
-            autoComplete="off"
-            value={password}
-            disabled={needOtp}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        </Field>
-        <Field label="Device id">
-          <input
-            style={s.input}
-            value={device}
-            disabled={needOtp}
-            onChange={(e) => setDevice(e.target.value)}
-          />
-          <span style={s.muted}>
-            Copy the `wssdi` cookie value from my.wealthsimple.com (DevTools → Application →
-            Cookies)
-          </span>
-        </Field>
-        <details>
-          <summary>Advanced</summary>
-          <Field label="client_id override">
-            <input
-              style={s.input}
-              value={clientId}
-              disabled={needOtp}
-              onChange={(e) => setClientId(e.target.value)}
-            />
-          </Field>
-        </details>
-        {needOtp && (
-          <Field label="Authenticator code">
-            <input
-              style={s.input}
-              autoComplete="off"
-              value={otp}
-              onChange={(e) => setOtp(e.target.value)}
-            />
-          </Field>
-        )}
-        {error && <div style={s.err}>{error}</div>}
-        <div style={s.row}>
-          <Btn
-            onClick={submit}
-            disabled={busy || !email || !password || !device || (needOtp && !otp)}
-          >
-            {needOtp ? 'Verify' : 'Continue'}
-          </Btn>
-          <Btn
-            onClick={() => {
-              wipe();
-              p.onCancel();
-            }}
-          >
-            Cancel
-          </Btn>
-        </div>
-      </div>
-    </div>
+    <Page>
+      <PageHeader heading={p.connId ? 'Log in again' : 'Add connection'} onBack={cancel} />
+      <PageContent>
+        <Card className="max-w-lg">
+          <CardHeader>
+            <CardTitle>Wealthsimple login</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {!p.connId && (
+              <Field id="ws-name" label="Name (becomes the account group, e.g. Alex)">
+                <Input id="ws-name" value={name} onChange={(e) => setName(e.target.value)} />
+              </Field>
+            )}
+            <Field id="ws-email" label="Email">
+              <Input
+                id="ws-email"
+                value={email}
+                disabled={needOtp}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </Field>
+            <Field id="ws-password" label="Password">
+              <Input
+                id="ws-password"
+                type="password"
+                autoComplete="off"
+                value={password}
+                disabled={needOtp}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </Field>
+            <Field
+              id="ws-device"
+              label="Device id"
+              hint="Copy the `wssdi` cookie value from my.wealthsimple.com (DevTools → Application → Cookies)"
+            >
+              <Input
+                id="ws-device"
+                value={device}
+                disabled={needOtp}
+                onChange={(e) => setDevice(e.target.value)}
+              />
+            </Field>
+            <details>
+              <summary className="text-muted-foreground cursor-pointer text-sm">Advanced</summary>
+              <div className="mt-2">
+                <Field id="ws-client-id" label="client_id override">
+                  <Input
+                    id="ws-client-id"
+                    value={clientId}
+                    disabled={needOtp}
+                    onChange={(e) => setClientId(e.target.value)}
+                  />
+                </Field>
+              </div>
+            </details>
+            {needOtp && (
+              <Field id="ws-otp" label="Authenticator code">
+                <Input
+                  id="ws-otp"
+                  autoComplete="off"
+                  value={otp}
+                  onChange={(e) => setOtp(e.target.value)}
+                />
+              </Field>
+            )}
+            <ErrorText>{error}</ErrorText>
+            <div className="flex gap-2">
+              <Button
+                onClick={submit}
+                disabled={busy || !email || !password || !device || (needOtp && !otp)}
+              >
+                {busy && <Loader2 className="size-4 animate-spin" />}
+                {needOtp ? 'Verify' : 'Continue'}
+              </Button>
+              <Button variant="ghost" onClick={cancel}>
+                Cancel
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </PageContent>
+    </Page>
   );
 }

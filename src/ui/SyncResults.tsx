@@ -1,18 +1,28 @@
-import { useEffect, useState } from 'react';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Page,
+  PageContent,
+  PageHeader,
+} from '@wealthfolio/ui';
+import { useEffect, useState, type ReactNode } from 'react';
 import { getConnections, getRun, type Connection, type RunReport } from '../state';
-import { Btn, errText, s, type Go, type UiCtx } from './common';
+import { ErrorText, errText, type Go, type UiCtx } from './common';
 
 const List = ({ title, total, items }: { title: string; total: number; items: string[] }) =>
   total > 0 ? (
-    <div>
-      <strong>
+    <div className="space-y-1">
+      <p className="font-medium">
         {title}: {total}
-      </strong>
-      <ul style={{ margin: '4px 0' }}>
+      </p>
+      <ul className="text-muted-foreground list-disc ps-5">
         {items.map((x, i) => (
           <li key={i}>{x}</li>
         ))}
-        {total > items.length && <li style={s.muted}>and {total - items.length} more</li>}
+        {total > items.length && <li>and {total - items.length} more</li>}
       </ul>
     </div>
   ) : null;
@@ -31,71 +41,75 @@ export default function SyncResults({ ctx, connId, go }: { ctx: UiCtx; connId?: 
     })().catch((e) => setError(errText(e)));
   }, []);
 
-  const back = <Btn onClick={() => go({ name: 'list' })}>Back</Btn>;
-  if (error)
-    return (
-      <div style={s.page}>
-        <div style={s.err}>{error}</div>
-        {back}
-      </div>
-    );
+  const back = () => go({ name: 'list' });
+  const shell = (heading: string, body: ReactNode, text?: string) => (
+    <Page>
+      <PageHeader heading={heading} text={text} onBack={back} />
+      <PageContent>{body}</PageContent>
+    </Page>
+  );
+  if (error) return shell('Results', <ErrorText>{error}</ErrorText>);
   if (!state) return null;
-  if (state === 'none' || !state.report) {
-    return (
-      <div style={s.page}>
-        <div style={s.muted}>No sync has run yet.</div>
-        {back}
-      </div>
-    );
-  }
+  if (state === 'none' || !state.report)
+    return shell('Results', <p className="text-muted-foreground text-sm">No sync has run yet.</p>);
   const { conn, report: r } = state;
 
-  return (
-    <div style={s.page}>
-      <div style={{ ...s.row, justifyContent: 'space-between' }}>
-        <h2>Results: {conn.name}</h2>
-        {back}
-      </div>
-      <div style={s.muted}>
-        {new Date(r.startedAt).toLocaleString()} to {new Date(r.finishedAt).toLocaleString()}
-      </div>
-      {r.error && <div style={s.err}>{r.error}</div>}
+  return shell(
+    `Results: ${conn.name}`,
+    <>
+      <ErrorText>{r.error}</ErrorText>
       {r.accounts.map((a) => (
-        <div key={a.wsAccountId} style={s.card}>
-          <strong>{a.name ?? a.wsAccountId}</strong>
-          <div>
-            Fetched {a.fetched} · imported {a.imported} · duplicates {a.duplicates} · failed{' '}
-            {a.failedTotal}
-          </div>
-          {Object.keys(a.skipped).length > 0 && (
-            <div>
-              Skipped:{' '}
-              {Object.entries(a.skipped)
-                .map(([reason, n]) => `${reason} (${n})`)
-                .join(', ')}
-            </div>
+        <Card key={a.wsAccountId}>
+          <CardHeader>
+            <CardTitle>{a.name ?? a.wsAccountId}</CardTitle>
+            <CardDescription>
+              Fetched {a.fetched} · imported {a.imported} · duplicates {a.duplicates} · failed{' '}
+              {a.failedTotal}
+            </CardDescription>
+          </CardHeader>
+          {(Object.keys(a.skipped).length > 0 || a.failedTotal > 0) && (
+            <CardContent className="space-y-2 text-sm">
+              {Object.keys(a.skipped).length > 0 && (
+                <p>
+                  Skipped:{' '}
+                  {Object.entries(a.skipped)
+                    .map(([reason, n]) => `${reason} (${n})`)
+                    .join(', ')}
+                </p>
+              )}
+              <List
+                title="Failed"
+                total={a.failedTotal}
+                items={a.failed.map((f) => `${f.ref}: ${f.reason}`)}
+              />
+            </CardContent>
           )}
-          <List
-            title="Failed"
-            total={a.failedTotal}
-            items={a.failed.map((f) => `${f.ref}: ${f.reason}`)}
-          />
-        </div>
+        </Card>
       ))}
-      <List
-        title="Accounts left out"
-        total={r.skippedAccounts.length}
-        items={r.skippedAccounts.map((x) => `${x.wsAccountId}: ${x.reason}`)}
-      />
-      <div>Transfers linked: {r.transfersLinked}</div>
-      {r.redated ? <div>Times updated: {r.redated}</div> : null}
-      <List title="Unpaired transfers" total={r.unpairedTotal} items={r.unpaired} />
-      <List title="Changed upstream" total={r.changedUpstreamTotal} items={r.changedUpstream} />
-      <List
-        title="Position differences"
-        total={r.positionDiffs.length}
-        items={r.positionDiffs.map((d) => `${d.symbol}: Wealthsimple ${d.ws}, Wealthfolio ${d.wf}`)}
-      />
-    </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>Summary</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-2 text-sm">
+          <List
+            title="Accounts left out"
+            total={r.skippedAccounts.length}
+            items={r.skippedAccounts.map((x) => `${x.wsAccountId}: ${x.reason}`)}
+          />
+          <p>Transfers linked: {r.transfersLinked}</p>
+          {r.redated ? <p>Times updated: {r.redated}</p> : null}
+          <List title="Unpaired transfers" total={r.unpairedTotal} items={r.unpaired} />
+          <List title="Changed upstream" total={r.changedUpstreamTotal} items={r.changedUpstream} />
+          <List
+            title="Position differences"
+            total={r.positionDiffs.length}
+            items={r.positionDiffs.map(
+              (d) => `${d.symbol}: Wealthsimple ${d.ws}, Wealthfolio ${d.wf}`,
+            )}
+          />
+        </CardContent>
+      </Card>
+    </>,
+    `${new Date(r.startedAt).toLocaleString()} to ${new Date(r.finishedAt).toLocaleString()}`,
   );
 }
