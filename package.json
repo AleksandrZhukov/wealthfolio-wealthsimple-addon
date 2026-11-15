@@ -1,6 +1,6 @@
 {
   "name": "wealthfolio-wealthsimple-addon",
-  "version": "0.0.6",
+  "version": "0.0.7",
   "description": "Sync Wealthsimple accounts and activities into Wealthfolio",
   "type": "module",
   "main": "dist/addon.js",

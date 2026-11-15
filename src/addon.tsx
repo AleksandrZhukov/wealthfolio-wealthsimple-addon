@@ -1,5 +1,6 @@
 import type { AddonContext } from '@wealthfolio/addon-sdk';
 import { startScheduler } from './scheduler';
+import { SIDEBAR_ICON } from './sidebar-icon';
 import { clearStaleAccessSecrets, getConnections, getSettings, updateConnection } from './state';
 import { reconcile } from './sync/reconcile';
 import { reconcilePending, syncAll } from './sync/run-sync';
@@ -42,7 +43,7 @@ export async function enable(ctx: AddonContext) {
   const item = ctx.sidebar.addItem({
     id: 'wealthsimple-sync',
     label: 'Wealthsimple Sync',
-    icon: 'piggy-bank',
+    icon: SIDEBAR_ICON,
     route: PATH,
     order: 150,
   });

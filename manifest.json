@@ -1,7 +1,7 @@
 {
   "id": "wealthsimple-sync",
   "name": "Wealthsimple Sync",
-  "version": "0.0.6",
+  "version": "0.0.7",
   "description": "Sync Wealthsimple accounts and activities into Wealthfolio",
   "author": "Aleksandr Zhukov",
   "main": "dist/addon.js",
