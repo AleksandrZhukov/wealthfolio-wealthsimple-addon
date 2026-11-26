@@ -106,7 +106,9 @@ describe('ensureWfAccounts', () => {
   });
 
   it('skips an account another connection already syncs', async () => {
-    const s = await setup([{ id: 'wf-j', name: 'Partner - Joint', accountNumber: 'account-test0003' }]);
+    const s = await setup([
+      { id: 'wf-j', name: 'Partner - Joint', accountNumber: 'account-test0003' },
+    ]);
     await s.storage.set(
       `conn.${K.id}.accounts`,
       JSON.stringify([sel('account-test0003', { wfAccountId: 'wf-j' })]),
