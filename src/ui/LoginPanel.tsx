@@ -144,7 +144,7 @@ export default function LoginPanel(p: {
           </CardHeader>
           <CardContent className="space-y-4">
             {!p.connId && (
-              <Field id="ws-name" label="Name (becomes the account group, e.g. Alex)">
+              <Field id="ws-name" label="Name (becomes the account group, e.g. Personal)">
                 <Input id="ws-name" value={name} onChange={(e) => setName(e.target.value)} />
               </Field>
             )}

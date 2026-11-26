@@ -1,6 +1,4 @@
-// Written from scratch (never copied from a GPL source), selecting only the fields in PLAN 2.3.
-// Accounts and activities are validated against real responses (Phase 0); security, split
-// children and positions are not yet: confirm them in the Phase 1 e2e.
+// Written from scratch (never copied from a GPL source), selecting only the fields the sync uses.
 
 export const FETCH_ALL_ACCOUNT_FINANCIALS = `
 query FetchAllAccountFinancials($identityId: ID!, $pageSize: Int = 25, $cursor: String) {

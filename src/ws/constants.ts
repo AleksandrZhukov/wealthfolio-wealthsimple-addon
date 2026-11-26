@@ -1,6 +1,8 @@
-// Fill from your browser's network tab: the `client_id` field of the JSON body
-// of the POST to /v1/oauth/v2/token on my.wealthsimple.com. The Diagnostics
-// page also has an override input that never persists.
+/**
+ * Public OAuth client ID of the Wealthsimple web app, as sent in the POST to /v1/oauth/v2/token
+ * on my.wealthsimple.com. If Wealthsimple rotates it, the login form's "client_id override" takes
+ * the new value.
+ */
 export const CLIENT_ID = '4da53ac2b03225bed1550eba8e4611e086c7b905a3855e6ed12ea08c246758fa';
 
 export const API_HOST = 'https://api.production.wealthsimple.com';
