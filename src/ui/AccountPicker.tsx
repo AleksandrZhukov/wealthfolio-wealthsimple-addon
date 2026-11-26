@@ -5,7 +5,7 @@ import {
   CardHeader,
   CardTitle,
   Checkbox,
-  Input,
+  DatePickerInput,
   Page,
   PageContent,
   PageHeader,
@@ -30,7 +30,7 @@ import { progress, runSync } from '../sync/run-sync';
 import { fetchAccounts } from '../ws/api';
 import { withSession } from '../ws/session';
 import type { WsAccount } from '../ws/types';
-import { ErrorText, Field, errText, type Go, type UiCtx } from './common';
+import { ErrorText, Field, errText, localDay, type Go, type UiCtx } from './common';
 
 interface Row {
   ws: WsAccount;
@@ -120,7 +120,7 @@ export default function AccountPicker({ ctx, connId, go }: { ctx: UiCtx; connId:
       wfAccountId: prev.find((p) => p.wsAccountId === r.ws.id)?.wfAccountId,
     }));
     await setAccounts(ctx, connId, next);
-    await updateConnection(ctx, connId, { syncFrom });
+    if (syncFrom) await updateConnection(ctx, connId, { syncFrom });
   };
   const act = (fn: () => Promise<void>) => async () => {
     setBusy(true);
@@ -145,11 +145,11 @@ export default function AccountPicker({ ctx, connId, go }: { ctx: UiCtx; connId:
           <CardContent className="space-y-4">
             <div className="max-w-xs">
               <Field id="ws-sync-from" label="Sync from">
-                <Input
+                <DatePickerInput
                   id="ws-sync-from"
-                  type="date"
+                  className="w-48"
                   value={syncFrom}
-                  onChange={(e) => setSyncFrom(e.target.value)}
+                  onChange={(d) => setSyncFrom(d ? localDay(d) : '')}
                 />
               </Field>
             </div>

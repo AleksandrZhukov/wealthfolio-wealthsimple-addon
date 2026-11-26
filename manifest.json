@@ -1,7 +1,7 @@
 {
   "id": "wealthsimple-sync",
-  "name": "Wealthsimple Sync",
-  "version": "0.0.7",
+  "name": "Wealthsimple",
+  "version": "0.0.10",
   "description": "Sync Wealthsimple accounts and activities into Wealthfolio",
   "author": "Aleksandr Zhukov",
   "main": "dist/addon.js",
@@ -96,7 +96,7 @@
         "router.add",
         "onDisable"
       ],
-      "purpose": "Add the Wealthsimple Sync sidebar item and page"
+      "purpose": "Add the Wealthsimple sidebar item and page"
     }
   ],
   "license": "MIT"

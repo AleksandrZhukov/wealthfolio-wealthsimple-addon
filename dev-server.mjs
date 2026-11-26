@@ -59,7 +59,7 @@ app.get('/addon.js', (req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`🚀 Wealthsimple Sync addon dev server running on http://localhost:${PORT}`);
+  console.log(`🚀 Wealthsimple addon dev server running on http://localhost:${PORT}`);
   console.log(`   Health check: http://localhost:${PORT}/health`);
   console.log(`   Manifest: http://localhost:${PORT}/manifest.json`);
   console.log(`   Addon bundle: http://localhost:${PORT}/addon.js`);

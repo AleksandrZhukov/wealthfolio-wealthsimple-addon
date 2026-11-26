@@ -34,7 +34,7 @@ import {
   type Settings,
 } from '../state';
 import { progress, runSync, syncAll } from '../sync/run-sync';
-import { ErrorText, errText, type Go, type UiCtx } from './common';
+import { ErrorText, errText, timeAgo, type Go, type UiCtx } from './common';
 
 const StatusBadge = ({ status }: { status: Connection['status'] }) =>
   status === 'ok' ? (
@@ -119,7 +119,7 @@ export default function ConnectionsPage({ ctx, go }: { ctx: UiCtx; go: Go }) {
   return (
     <Page>
       <PageHeader
-        heading="Wealthsimple Sync"
+        heading="Wealthsimple"
         actions={
           <>
             {latest && (
@@ -197,7 +197,14 @@ export default function ConnectionsPage({ ctx, go }: { ctx: UiCtx; go: Go }) {
                       </div>
                     )}
                     <p className="text-muted-foreground text-sm">
-                      Last sync: {c.lastSyncAt ? new Date(c.lastSyncAt).toLocaleString() : 'never'}{' '}
+                      Last sync:{' '}
+                      {c.lastSyncAt ? (
+                        <span title={new Date(c.lastSyncAt).toLocaleString()}>
+                          {timeAgo(c.lastSyncAt)}
+                        </span>
+                      ) : (
+                        'never'
+                      )}{' '}
                       · {counts[c.id] ?? 0} synced accounts
                     </p>
                   </div>
@@ -270,7 +277,7 @@ export default function ConnectionsPage({ ctx, go }: { ctx: UiCtx; go: Go }) {
           </CardHeader>
           <CardContent>
             <div className="flex items-end gap-2">
-              <div className="space-y-2">
+              <div className="flex flex-col gap-2">
                 <Label htmlFor="ws-sync-hours">Sync every (hours)</Label>
                 <Input
                   id="ws-sync-hours"
