@@ -42,7 +42,7 @@ export async function enable(ctx: AddonContext) {
   }
   const item = ctx.sidebar.addItem({
     id: 'wealthsimple-sync',
-    label: 'Wealthsimple',
+    label: 'Wealthsimple Sync',
     icon: SIDEBAR_ICON,
     route: PATH,
     order: 150,

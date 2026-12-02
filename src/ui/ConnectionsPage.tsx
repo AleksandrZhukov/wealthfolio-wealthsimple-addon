@@ -119,7 +119,7 @@ export default function ConnectionsPage({ ctx, go }: { ctx: UiCtx; go: Go }) {
   return (
     <Page>
       <PageHeader
-        heading="Wealthsimple"
+        heading="Wealthsimple Sync"
         actions={
           <>
             {latest && (
