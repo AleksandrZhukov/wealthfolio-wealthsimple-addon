@@ -92,6 +92,8 @@ export async function addOrRelogin(
     email: string;
     password: string;
     otp?: string;
+    /** Keep a 30-day remember-me claim so later logins skip the OTP. Opt-in. */
+    remember?: boolean;
     device: string;
     clientIdOverride?: string;
   },
@@ -100,6 +102,7 @@ export async function addOrRelogin(
     email: a.email,
     password: a.password,
     otp: a.otp,
+    remember: a.remember,
     device: a.device,
     rememberClaim: (await getSecret(ctx, a.connId, 'otpclaim')) ?? undefined,
     clientId: a.clientIdOverride,
@@ -121,7 +124,9 @@ export async function addOrRelogin(
 
   await setSecret(ctx, a.connId, 'refresh', r.refreshToken);
   await setSecret(ctx, a.connId, 'device', a.device);
-  if (r.rememberClaim) await setSecret(ctx, a.connId, 'otpclaim', r.rememberClaim);
+  // An OTP login without the opt-in also drops a claim saved earlier.
+  if (a.otp && !a.remember) await deleteSecret(ctx, a.connId, 'otpclaim');
+  else if (r.rememberClaim) await setSecret(ctx, a.connId, 'otpclaim', r.rememberClaim);
   await updateConnection(ctx, a.connId, { status: 'ok', lastError: undefined });
   return { kind: 'ok', identityId };
 }

@@ -99,6 +99,11 @@ export default function SyncResults({ ctx, connId, go }: { ctx: UiCtx; connId?: 
           <p>Transfers linked: {r.transfersLinked}</p>
           {r.redated ? <p>Times updated: {r.redated}</p> : null}
           <List title="Unpaired transfers" total={r.unpairedTotal} items={r.unpaired} />
+          <List
+            title="Transfer link conflicts"
+            total={r.linkConflictsTotal ?? 0}
+            items={r.linkConflicts ?? []}
+          />
           <List title="Changed upstream" total={r.changedUpstreamTotal} items={r.changedUpstream} />
           <List
             title="Position differences"

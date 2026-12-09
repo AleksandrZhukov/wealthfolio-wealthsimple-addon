@@ -102,10 +102,10 @@ function tokenGrant(
 ) {
   // The first password grant answers 401 with `x-wealthsimple-otp: required; method=app`
   // plus an `x-wealthsimple-otp-authenticated-claim` JWT. The OTP retry echoes that claim.
-  // A successful OTP with `remember=true` yields a 30-day `x-wealthsimple-otp-claim`
+  // A successful OTP sent as `<code>;remember=true` yields a 30-day `x-wealthsimple-otp-claim`
   // (intent OtpRememberMe); the web app sends it on later logins to skip OTP.
   const headers: Record<string, string> = {};
-  if (otp) headers['x-wealthsimple-otp'] = `${otp};remember=true`;
+  if (otp) headers['x-wealthsimple-otp'] = otp;
   if (otpClaim) headers['x-wealthsimple-otp-authenticated-claim'] = otpClaim;
   if (rememberClaim) headers['x-wealthsimple-otp-claim'] = rememberClaim;
   Object.assign(headers, extraHeaders);
@@ -141,7 +141,7 @@ export function loginRaw(
       skip_provision: true,
     },
     a.clientId,
-    a.otp,
+    a.otp && `${a.otp};remember=true`,
     a.otpClaim,
     a.rememberClaim,
     a.extraHeaders,
@@ -253,6 +253,8 @@ export function login(
     password: string;
     device: string;
     otp?: string;
+    /** Ask WS for a 30-day remember-me claim with this OTP. */
+    remember?: boolean;
     rememberClaim?: string;
     clientId?: string;
   },
@@ -269,7 +271,7 @@ export function login(
           skip_provision: true,
         },
         a.clientId,
-        a.otp,
+        a.otp && (a.remember ? `${a.otp};remember=true` : a.otp),
         undefined,
         a.rememberClaim,
         deviceHeaders(a.device, { 'x-ws-profile': 'undefined' }),

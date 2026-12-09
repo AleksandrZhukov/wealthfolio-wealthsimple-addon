@@ -155,14 +155,29 @@ describe('addOrRelogin', () => {
         }),
       ),
     );
-    const r = await addOrRelogin(s.ctx, { ...args, otp: '123456' });
+    const r = await addOrRelogin(s.ctx, { ...args, otp: '123456', remember: true });
     expect(r).toEqual({ kind: 'ok', identityId: 'identity-test0001' });
+    expect(s.request.mock.calls[0][0].headers['x-wealthsimple-otp']).toBe('123456;remember=true');
     expect(s.secrets.m.get(secretKey(C, 'refresh'))).toBe('rt1');
     expect(s.secrets.m.get(secretKey(C, 'device'))).toBe('dev-1');
     expect(s.secrets.m.get(secretKey(C, 'otpclaim'))).toBe('claim-2');
     expect(s.secrets.m.has(secretKey(C, 'access'))).toBe(false);
     const all = JSON.stringify([...s.secrets.m, ...s.storage.m]);
     expect(all).not.toMatch(/pw-secret|123456/);
+  });
+
+  it('without the opt-in, does not ask for a remember-me claim and drops a saved one', async () => {
+    const s = fakeCtx(
+      router(
+        json({ access_token: 'at1', refresh_token: 'rt1', expires_in: 1800 }, 200, {
+          'x-wealthsimple-otp-claim': 'claim-2',
+        }),
+      ),
+    );
+    await s.secrets.set(secretKey(C, 'otpclaim'), 'claim-1');
+    expect((await addOrRelogin(s.ctx, { ...args, otp: '123456' })).kind).toBe('ok');
+    expect(s.request.mock.calls[0][0].headers['x-wealthsimple-otp']).toBe('123456');
+    expect(s.secrets.m.has(secretKey(C, 'otpclaim'))).toBe(false);
   });
 
   it('sends the stored remember-me claim and returns otpRequired without storing anything', async () => {

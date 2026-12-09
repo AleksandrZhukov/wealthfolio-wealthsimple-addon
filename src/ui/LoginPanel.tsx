@@ -4,6 +4,7 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
+  Checkbox,
   Input,
   Page,
   PageContent,
@@ -34,6 +35,7 @@ export default function LoginPanel(p: {
   const [password, setPassword] = useState('');
   const [otp, setOtp] = useState('');
   const [needOtp, setNeedOtp] = useState(false);
+  const [remember, setRemember] = useState(false);
   const [device, setDevice] = useState('');
   const [clientId, setClientId] = useState('');
   const [error, setError] = useState('');
@@ -74,6 +76,7 @@ export default function LoginPanel(p: {
         email: email.trim(),
         password,
         otp: needOtp ? otp.trim() : undefined,
+        remember: needOtp && remember,
         device: device.trim(),
         clientIdOverride: clientId.trim() || undefined,
       });
@@ -192,14 +195,30 @@ export default function LoginPanel(p: {
               </div>
             </details>
             {needOtp && (
-              <Field id="ws-otp" label="Authenticator code">
-                <Input
-                  id="ws-otp"
-                  autoComplete="off"
-                  value={otp}
-                  onChange={(e) => setOtp(e.target.value)}
-                />
-              </Field>
+              <>
+                <Field id="ws-otp" label="Authenticator code">
+                  <Input
+                    id="ws-otp"
+                    autoComplete="off"
+                    value={otp}
+                    onChange={(e) => setOtp(e.target.value)}
+                  />
+                </Field>
+                <label className="flex items-start gap-2 text-sm">
+                  <Checkbox
+                    className="mt-0.5"
+                    checked={remember}
+                    onCheckedChange={(v) => setRemember(v === true)}
+                  />
+                  <span>
+                    Remember this device for 30 days
+                    <span className="text-muted-foreground block">
+                      Logging in again within 30 days skips the authenticator code. The add-on saves
+                      a Wealthsimple remember-me token for this.
+                    </span>
+                  </span>
+                </label>
+              </>
             )}
             <ErrorText>{error}</ErrorText>
             <div className="flex gap-2">

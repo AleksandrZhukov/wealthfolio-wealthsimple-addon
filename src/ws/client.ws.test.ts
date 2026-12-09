@@ -72,7 +72,13 @@ describe('login result kinds', () => {
 
   it('sends the web-app login headers and body', async () => {
     const { ctx, request } = fakeCtx(() => json(ok));
-    await login(ctx, { ...args, otp: '123456', rememberClaim: 'claim-1', clientId: 'cid' });
+    await login(ctx, {
+      ...args,
+      otp: '123456',
+      remember: true,
+      rememberClaim: 'claim-1',
+      clientId: 'cid',
+    });
     const req = request.mock.calls[0][0];
     expect(req.headers).toMatchObject({
       'x-ws-profile': 'undefined',

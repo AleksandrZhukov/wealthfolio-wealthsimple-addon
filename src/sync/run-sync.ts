@@ -379,20 +379,22 @@ async function sync(
   // ---- link pass ----
   let linked = 0;
   const unpairedNotes = unpaired.map((r) => `${r.tag} (counterpart not synced)`);
+  const conflictNotes: string[] = [];
   for (const [k, p] of pairs.entries()) {
     say(`Linking transfers ${k + 1}/${pairs.length}`);
     const o = existing.get(p.outTag);
     const i = existing.get(p.inTag);
     if (!o || !i) continue;
     try {
-      let ok = false;
-      for (const id of [o.id, i.id]) {
-        const cur = await ctx.api.activities.getTransferPair(id);
-        if (!cur) continue;
-        if (cur.transferOut.id === o.id && cur.transferIn.id === i.id) ok = true;
-        else await ctx.api.activities.unlinkTransfer(cur.transferOut.id, cur.transferIn.id);
+      const cur = await Promise.all(
+        [o.id, i.id].map((id) => ctx.api.activities.getTransferPair(id)),
+      );
+      if (cur.some((c) => c && (c.transferOut.id !== o.id || c.transferIn.id !== i.id))) {
+        // A link the user or another import made is never replaced: the user decides.
+        conflictNotes.push(`${p.outTag} / ${p.inTag}: already linked to another activity`);
+        continue;
       }
-      if (!ok) await ctx.api.activities.linkTransfer(o.id, i.id);
+      if (!cur[0] && !cur[1]) await ctx.api.activities.linkTransfer(o.id, i.id);
       linked++;
     } catch (e) {
       unpairedNotes.push(`${p.outTag} / ${p.inTag}: link failed: ${messageOf(e)}`);
@@ -401,6 +403,8 @@ async function sync(
   report.transfersLinked = linked;
   report.unpairedTotal = unpairedNotes.length;
   report.unpaired = cap(unpairedNotes);
+  report.linkConflictsTotal = conflictNotes.length;
+  report.linkConflicts = cap(conflictNotes);
 
   // ---- pending and cursors ----
   const allPending = [...pending.filter((p) => !selectedIds.has(p.wsAccountId)), ...failures];

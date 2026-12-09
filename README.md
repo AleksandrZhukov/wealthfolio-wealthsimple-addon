@@ -34,7 +34,7 @@ To update, install the new ZIP the same way. Your connections and settings stay.
 
 ## Connect a login
 
-You need your Wealthsimple email, password, authenticator app and a **device id**.
+You sign in with your Wealthsimple email and **password**, then the code from your **authenticator app**. Setup also needs your browser's Wealthsimple **device id** (a cookie value). The add-on never saves your password or authenticator code.
 
 ### 1. Copy the device id
 
@@ -56,7 +56,9 @@ Use the browser where you log in to Wealthsimple normally. If you clear its cook
    - **Name**: a short label such as `Personal`. It becomes the Wealthfolio account group and the prefix of each account name.
    - **Email** and **Password** of your Wealthsimple login.
    - **Device id**: the `wssdi` value from step 1.
-3. Press **Continue**, then enter the code from your authenticator app and press **Verify**.
+3. Press **Continue**, then enter the code from your authenticator app.
+4. Optional: tick **Remember this device for 30 days**. Then logging in again within 30 days does not ask for a code. The add-on saves a Wealthsimple remember-me token for this. It is off by default.
+5. Press **Verify**.
 
 ### 3. Pick accounts and sync
 
@@ -103,7 +105,7 @@ The login form also has **Advanced → client_id override**. Leave it empty. It 
 
 - **Window.** Each sync re-reads the last 14 days of every account, so late changes on the Wealthsimple side are picked up. Activities that are still pending are skipped and retried next time.
 - **Duplicates.** Every activity carries its Wealthsimple id, and Wealthfolio skips ids it already has. If you delete an imported activity, the next sync imports it again when it is inside the 14-day window or you run **Full re-sync**.
-- **Transfers.** When both sides of a transfer are in synced accounts, the two activities are linked as a Wealthfolio transfer.
+- **Transfers.** When both sides of a transfer are in synced accounts, the two activities are linked as a Wealthfolio transfer. The add-on never removes an existing link: if either activity is already linked to another one, it leaves both as they are and lists the pair under **Transfer link conflicts**.
 - **Spending.** New Cash and credit card accounts are ready for Wealthfolio's spending tracker. On standard Wealthfolio, add them in **Settings → Spending** yourself. See [Wealthfolio version notes](#wealthfolio-version-notes).
 
 ### Sync results
@@ -116,6 +118,7 @@ Press **Results** on a connection to see what the last sync did:
 - **Accounts left out**: selected accounts the add-on could not sync, with the reason.
 - **Transfers linked**: transfer pairs linked in this sync.
 - **Unpaired transfers**: transfers whose other side is not in a synced account. They stay as deposits or withdrawals.
+- **Transfer link conflicts**: transfer pairs not linked because one side is already linked to another activity. Check them in Wealthfolio and fix the link by hand if needed.
 - **Changed upstream**: activities whose amount or quantity changed in Wealthsimple after the import. The add-on does not overwrite them; check and fix them by hand.
 - **Position differences**: symbols where Wealthfolio holdings differ from Wealthsimple positions. Usually a missing or skipped activity.
 
@@ -135,7 +138,7 @@ Press **Results** on a connection to see what the last sync did:
 | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | "Device id is wrong or missing: paste the wssdi cookie"           | Copy the `wssdi` value again (see [step 1](#1-copy-the-device-id)). Copy only the value, not the name. Log in on my.wealthsimple.com in that browser first.                          |
 | "Invalid code"                                                    | Enter a fresh code from the authenticator app. Check that your device clock is correct.                                                                                              |
-| The connection shows **Needs login**                              | Press **Log in again**. Wealthsimple ended the saved session, for example after a password change. Within 30 days of your last code entry, logging in again does not ask for a code. |
+| The connection shows **Needs login**                              | Press **Log in again**. Wealthsimple ended the saved session, for example after a password change. If you ticked **Remember this device** within the last 30 days, logging in again does not ask for a code. |
 | "Wealthsimple blocked the request (Cloudflare). Try again later." | Wealthsimple rate-limited or blocked the request. Wait and try again later.                                                                                                          |
 | "Wealthsimple now requires a Cloudflare Turnstile check …"        | Wealthsimple added a bot check that the add-on cannot pass. Login does not work until Wealthsimple removes it or the add-on is updated. Open an issue.                               |
 | "Wealthsimple API changed — update the addon"                     | Wealthsimple changed its API. Check for a new release, or open an issue.                                                                                                             |
@@ -149,7 +152,7 @@ Report bugs at [GitHub issues](https://github.com/AleksandrZhukov/wealthfolio-we
 - The add-on talks only to `api.production.wealthsimple.com` and `my.wealthsimple.com`. Wealthfolio enforces this list. No data goes to the author or any other server.
 - It asks Wealthsimple for read-only access (`invest.read trade.read tax.read`). It cannot place trades or move money.
 - Your password and authenticator code stay in memory during login and are never saved.
-- The refresh token, the 30-day "remember me" token and the device id are saved in Wealthfolio's secret store: the OS keychain on desktop, the encrypted secret store on a self-hosted server. The short-lived access token is saved only while a sync runs.
+- The refresh token, the device id and, only if you tick **Remember this device**, the 30-day remember-me token are saved in Wealthfolio's secret store: the OS keychain on desktop, the encrypted secret store on a self-hosted server. The short-lived access token is saved only while a sync runs.
 - **Remove** on a connection deletes its saved tokens and settings.
 
 Report security issues privately through a [GitHub security advisory](https://github.com/AleksandrZhukov/wealthfolio-wealthsimple-addon/security/advisories/new).

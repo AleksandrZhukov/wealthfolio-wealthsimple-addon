@@ -201,6 +201,22 @@ describe('runSync', () => {
     expect(s.stored).toHaveLength(total);
   });
 
+  it('keeps a link made elsewhere and reports the pair as a conflict', async () => {
+    const s = await setup();
+    s.activities.getTransferPair.mockImplementation(async (id: string) => {
+      const a = s.stored.find((x) => x.id === id);
+      return a?.sourceRecordId === 'addon:wealthsimple-sync:activity-test0037'
+        ? { transferOut: a, transferIn: { id: 'user-made' } }
+        : null;
+    });
+    const r = await runSync(s.ctx, C);
+    expect(s.activities.linkTransfer).not.toHaveBeenCalled();
+    expect(s.activities.unlinkTransfer).not.toHaveBeenCalled();
+    expect(r.transfersLinked).toBe(0);
+    expect(r.linkConflictsTotal).toBe(1);
+    expect(r.linkConflicts?.[0]).toMatch(/already linked to another activity/);
+  });
+
   it('moves rows imported at midnight to the WS time, keeping comments and bare dates', async () => {
     const s = await setup();
     await runSync(s.ctx, C);

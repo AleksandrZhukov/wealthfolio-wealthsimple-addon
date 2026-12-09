@@ -4,6 +4,13 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1] - 2026-12-09
+
+### Changed
+
+- The 30-day remember-me token is now opt-in. The login form has a **Remember this device for 30 days** checkbox, off by default. Logging in without it also deletes a token saved earlier.
+- Sync no longer removes an existing transfer link. If either activity of a pair is already linked to another one, the pair is left alone and listed under **Transfer link conflicts** in the sync results.
+
 ## [1.0.0] - 2026-12-02
 
 First public release.
@@ -24,4 +31,5 @@ First public release.
 - Renamed to Wealthsimple Sync. The add-on id stays `wealthsimple-sync`, so existing installs keep their connections.
 - Requires Wealthfolio 3.13 or newer.
 
+[1.0.1]: https://github.com/AleksandrZhukov/wealthfolio-wealthsimple-addon/releases/tag/v1.0.1
 [1.0.0]: https://github.com/AleksandrZhukov/wealthfolio-wealthsimple-addon/releases/tag/v1.0.0

@@ -62,6 +62,9 @@ export interface RunReport {
   // Lists hold at most 50 examples; the totals count everything.
   unpaired: string[];
   unpairedTotal: number;
+  /** Pairs left alone because one side is already linked elsewhere; absent in reports from older versions. */
+  linkConflicts?: string[];
+  linkConflictsTotal?: number;
   changedUpstream: string[];
   changedUpstreamTotal: number;
   /** Existing rows whose date was moved to the WS time; absent in reports from older versions. */
