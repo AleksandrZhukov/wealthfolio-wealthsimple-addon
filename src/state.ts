@@ -79,8 +79,8 @@ export interface Settings {
 }
 export const DEFAULT_SETTINGS: Settings = { syncIntervalHours: 6 };
 
-export type SecretKind = 'refresh' | 'access' | 'otpclaim' | 'device';
-const SECRET_KINDS: SecretKind[] = ['refresh', 'access', 'otpclaim', 'device'];
+export type SecretKind = 'refresh' | 'access' | 'otpclaim' | 'device' | 'client';
+const SECRET_KINDS: SecretKind[] = ['refresh', 'access', 'otpclaim', 'device', 'client'];
 
 // Secret keys are lowercased by the host, so connIds must be lowercase uuids.
 export const secretKey = (connId: string, kind: SecretKind) => `ws.${connId}.${kind}`;

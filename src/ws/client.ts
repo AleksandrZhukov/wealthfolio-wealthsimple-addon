@@ -3,6 +3,9 @@ import { ApiChangedError, BlockedError, UnauthenticatedError } from './errors';
 import {
   CLIENT_ID,
   GRAPHQL_URL,
+  LOGIN_CHALLENGE_URL,
+  PASSKEY_OPTIONS_URL,
+  PASSKEY_REDIRECT_URI,
   SCOPE,
   TOKEN_INFO_URL,
   TOKEN_URL,
@@ -93,12 +96,13 @@ function parse(resp: WsResponse): Parsed {
 
 function tokenGrant(
   ctx: Ctx,
-  body: Record<string, string | boolean>,
+  body: Record<string, unknown>,
   clientId: string | undefined,
   otp?: string,
   otpClaim?: string,
   rememberClaim?: string,
   extraHeaders?: Record<string, string>,
+  auth?: WsRequest['auth'],
 ) {
   // The first password grant answers 401 with `x-wealthsimple-otp: required; method=app`
   // plus an `x-wealthsimple-otp-authenticated-claim` JWT. The OTP retry echoes that claim.
@@ -114,6 +118,7 @@ function tokenGrant(
     url: TOKEN_URL,
     headers: Object.keys(headers).length ? headers : undefined,
     body: JSON.stringify({ ...body, client_id: clientId || CLIENT_ID }),
+    auth,
   }).then(parse);
 }
 
@@ -188,7 +193,7 @@ export type LoginResult =
   | TokenOk
   | { kind: 'otpRequired'; method: string }
   | { kind: 'otpInvalid' }
-  | { kind: 'deviceApprovalRequired' }
+  | { kind: 'deviceApprovalRequired'; challengeId?: string }
   | { kind: 'turnstileRequired' }
   | { kind: 'blocked' }
   | { kind: 'error'; message: string; status?: number };
@@ -207,7 +212,7 @@ const deviceHeaders = (device: string, extra?: Record<string, string>) => ({
 });
 
 // Messages are WS `error_description` or fixed text: never echo request data (password, OTP, tokens).
-function classify(p: Parsed, otpSent: boolean): LoginResult {
+function classify(p: Parsed, otpSent: boolean, passwordGrant = false): LoginResult {
   if (detectCloudflare(p.resp)) return { kind: 'blocked' };
   const j = p.json;
   if (
@@ -224,12 +229,24 @@ function classify(p: Parsed, otpSent: boolean): LoginResult {
     };
   }
   const err = j?.error;
-  if (err === 'login_challenge_required') return { kind: 'deviceApprovalRequired' };
+  if (err === 'login_challenge_required') {
+    const id = j?.login_challenge_id;
+    return {
+      kind: 'deviceApprovalRequired',
+      challengeId: typeof id === 'string' && /^[\w-]{4,200}$/.test(id) ? id : undefined,
+    };
+  }
   const otp = header(p.resp.headers, 'x-wealthsimple-otp');
   if (otp?.startsWith('required'))
     return { kind: 'otpRequired', method: /method=(\w+)/.exec(otp)?.[1] ?? 'unknown' };
   if (otp?.startsWith('invalid') || (otpSent && err === 'invalid_grant'))
     return { kind: 'otpInvalid' };
+  if (passwordGrant && err === 'invalid_grant')
+    return {
+      kind: 'error',
+      status: p.status,
+      message: 'Wealthsimple refused the password login. Use passkey login instead.',
+    };
   if (typeof err === 'string' && err.includes('turnstile')) return { kind: 'turnstileRequired' };
   return {
     kind: 'error',
@@ -238,9 +255,13 @@ function classify(p: Parsed, otpSent: boolean): LoginResult {
   };
 }
 
-async function grant(call: () => Promise<Parsed>, otpSent: boolean): Promise<LoginResult> {
+async function grant(
+  call: () => Promise<Parsed>,
+  otpSent: boolean,
+  passwordGrant = false,
+): Promise<LoginResult> {
   try {
-    return classify(await call(), otpSent);
+    return classify(await call(), otpSent, passwordGrant);
   } catch {
     return { kind: 'error', message: 'Network request failed' };
   }
@@ -257,8 +278,11 @@ export function login(
     remember?: boolean;
     rememberClaim?: string;
     clientId?: string;
+    clientSecretKey?: string;
+    challengeId?: string;
   },
 ): Promise<LoginResult> {
+  const otp = a.otp?.replace(/\s+/g, '');
   return grant(
     () =>
       tokenGrant(
@@ -271,13 +295,194 @@ export function login(
           skip_provision: true,
         },
         a.clientId,
-        a.otp && (a.remember ? `${a.otp};remember=true` : a.otp),
+        a.challengeId ? undefined : otp && (a.remember ? `${otp};remember=true` : otp),
         undefined,
         a.rememberClaim,
-        deviceHeaders(a.device, { 'x-ws-profile': 'undefined' }),
+        deviceHeaders(a.device, {
+          'x-ws-profile': 'undefined',
+          ...(a.challengeId ? { 'x-wealthsimple-login-challenge-id': a.challengeId } : {}),
+        }),
+        a.clientSecretKey ? { type: 'bearer', secretKey: a.clientSecretKey } : undefined,
       ),
-    !!a.otp,
+    !!otp && !a.challengeId,
+    true,
   );
+}
+
+/** Anonymous app token (scope "read") that the web app fetches before the password grant. */
+export async function clientCredentials(
+  ctx: Ctx,
+  device: string,
+  clientId?: string,
+): Promise<
+  | { kind: 'ok'; token: string }
+  | { kind: 'blocked' }
+  | { kind: 'error'; message: string; status?: number }
+> {
+  try {
+    const p = await tokenGrant(
+      ctx,
+      { grant_type: 'client_credentials', scope: 'read' },
+      clientId,
+      undefined,
+      undefined,
+      undefined,
+      deviceHeaders(device),
+    );
+    if (detectCloudflare(p.resp)) return { kind: 'blocked' };
+    if (p.status === 200 && typeof p.json?.access_token === 'string')
+      return { kind: 'ok', token: p.json.access_token };
+    return {
+      kind: 'error',
+      status: p.status,
+      message: `Client token refused (HTTP ${p.status}${typeof p.json?.error === 'string' ? `, ${p.json.error}` : ''})`,
+    };
+  } catch {
+    return { kind: 'error', message: 'Network request failed' };
+  }
+}
+
+export type PasskeyOptions =
+  | { kind: 'ok'; options: Record<string, unknown>; challengeKey: string }
+  | { kind: 'blocked' }
+  | { kind: 'error'; message: string; status?: number };
+
+export async function passkeyOptions(
+  ctx: Ctx,
+  clientSecretKey: string,
+  device: string,
+): Promise<PasskeyOptions> {
+  try {
+    const p = await wsRequest(ctx, {
+      method: 'POST',
+      url: PASSKEY_OPTIONS_URL,
+      headers: deviceHeaders(device),
+      auth: { type: 'bearer', secretKey: clientSecretKey },
+    }).then(parse);
+    if (detectCloudflare(p.resp)) return { kind: 'blocked' };
+    const options = p.json?.options;
+    const challengeKey = p.json?.challenge_key;
+    if (
+      p.status >= 200 &&
+      p.status < 300 &&
+      options &&
+      typeof options === 'object' &&
+      typeof options.challenge === 'string' &&
+      options.challenge &&
+      typeof challengeKey === 'string' &&
+      challengeKey
+    )
+      return { kind: 'ok', options, challengeKey };
+    return {
+      kind: 'error',
+      status: p.status,
+      message: `Could not get a passkey challenge (HTTP ${p.status})`,
+    };
+  } catch {
+    return { kind: 'error', message: 'Network request failed' };
+  }
+}
+
+export interface PasskeyAssertion {
+  type: 'public-key';
+  id: string;
+  rawId: string;
+  response: { authenticatorData: string; clientDataJSON: string; signature: string };
+  [k: string]: unknown;
+}
+
+export function parsePasskeyAssertion(text: string): PasskeyAssertion | undefined {
+  let a: any;
+  try {
+    a = JSON.parse(text.trim());
+  } catch {
+    return undefined;
+  }
+  const r = a?.response;
+  const str = (v: unknown) => typeof v === 'string' && v.length > 0;
+  return a?.type === 'public-key' &&
+    str(a.id) &&
+    str(a.rawId) &&
+    r &&
+    typeof r === 'object' &&
+    str(r.authenticatorData) &&
+    str(r.clientDataJSON) &&
+    str(r.signature)
+    ? a
+    : undefined;
+}
+
+export async function passkeyLogin(
+  ctx: Ctx,
+  a: {
+    challengeKey: string;
+    assertion: PasskeyAssertion;
+    device: string;
+    clientId?: string;
+    challengeId?: string;
+  },
+): Promise<LoginResult> {
+  try {
+    const p = await tokenGrant(
+      ctx,
+      {
+        grant_type: 'webauthn',
+        challenge_key: a.challengeKey,
+        webauthn_credential: a.assertion,
+        skip_provision: true,
+        redirect_uri: PASSKEY_REDIRECT_URI,
+        scope: SCOPE,
+      },
+      a.clientId,
+      undefined,
+      undefined,
+      undefined,
+      deviceHeaders(a.device, {
+        'x-ws-profile': 'undefined',
+        ...(a.challengeId ? { 'x-wealthsimple-login-challenge-id': a.challengeId } : {}),
+      }),
+    );
+    const r = classify(p, false);
+    if (r.kind !== 'ok')
+      return r.kind === 'error'
+        ? { ...r, message: `${r.message}. Start again for a fresh passkey challenge.` }
+        : r;
+    const tokenType = p.json?.token_type;
+    if (typeof tokenType !== 'string' || tokenType.toLowerCase() !== 'bearer')
+      return { kind: 'error', message: 'The passkey login did not return a bearer token' };
+    const scope = p.json?.scope;
+    const allowed = new Set(SCOPE.split(' '));
+    if (
+      scope !== undefined &&
+      (typeof scope !== 'string' ||
+        !scope
+          .split(/\s+/)
+          .filter(Boolean)
+          .every((x: string) => allowed.has(x)))
+    )
+      return { kind: 'error', message: 'The passkey login returned more than read-only access' };
+    return r;
+  } catch {
+    return { kind: 'error', message: 'Network request failed' };
+  }
+}
+
+export type ChallengeStatus = 'approved' | 'pending' | 'refused';
+
+export async function loginChallengeStatus(
+  ctx: Ctx,
+  clientSecretKey: string,
+  challengeId: string,
+  device: string,
+): Promise<ChallengeStatus> {
+  const p = await wsRequest(ctx, {
+    method: 'GET',
+    url: LOGIN_CHALLENGE_URL,
+    headers: deviceHeaders(device, { 'x-wealthsimple-login-challenge-id': challengeId }),
+    auth: { type: 'bearer', secretKey: clientSecretKey },
+  }).then(parse);
+  const status = p.json?.status;
+  return status === 'approved' || status === 'pending' ? status : 'refused';
 }
 
 export async function refresh(
@@ -357,4 +562,19 @@ export function gql(
   const run = chain.then(() => gqlOnce(ctx, accessSecretKey, operationName, query, variables));
   chain = run.catch(() => undefined);
   return run;
+}
+
+export function passkeySnippet(options: Record<string, unknown>): string {
+  const literal = JSON.stringify(JSON.stringify(options));
+  return `(async () => {
+  if (location.origin !== 'https://my.wealthsimple.com') {
+    throw new Error('Open https://my.wealthsimple.com/app/login first.');
+  }
+  const copyAssertion = copy;
+  const publicKey = PublicKeyCredential.parseRequestOptionsFromJSON(JSON.parse(${literal}));
+  const credential = await navigator.credentials.get({ publicKey });
+  if (!credential) throw new Error('No passkey assertion.');
+  copyAssertion(JSON.stringify(credential.toJSON()));
+  console.info('Copied. Paste it into Wealthfolio now.');
+})();`;
 }

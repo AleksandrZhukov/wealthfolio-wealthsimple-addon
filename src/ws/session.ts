@@ -3,11 +3,24 @@ import {
   deleteSecret,
   getConnections,
   getSecret,
+  secretKey,
   setSecret,
   updateConnection,
   type StateCtx,
 } from '../state';
-import { login, refresh, tokenInfo, type Ctx, type LoginResult } from './client';
+import {
+  clientCredentials,
+  login,
+  loginChallengeStatus,
+  passkeyLogin,
+  passkeyOptions,
+  refresh,
+  tokenInfo,
+  type Ctx,
+  type LoginResult,
+  type PasskeyAssertion,
+  type TokenOk,
+} from './client';
 import { BlockedError, NeedsLoginError, UnauthenticatedError } from './errors';
 
 type SessionCtx = Ctx & StateCtx;
@@ -96,9 +109,68 @@ export async function addOrRelogin(
     remember?: boolean;
     device: string;
     clientIdOverride?: string;
+    onApprovalNeeded?: () => void;
+    sleep?: (ms: number) => Promise<void>;
   },
 ): Promise<AddResult> {
-  const r = await login(ctx, {
+  const client = await clientCredentials(ctx, a.device, a.clientIdOverride);
+  if (client.kind !== 'ok') return client;
+  const clientSecretKey = secretKey(a.connId, 'client');
+  await setSecret(ctx, a.connId, 'client', client.token);
+  try {
+    return await passwordLogin(ctx, a, clientSecretKey);
+  } finally {
+    await deleteSecret(ctx, a.connId, 'client');
+  }
+}
+
+const APPROVAL_POLL_MS = 5_000;
+const APPROVAL_TIMEOUT_MS = 120_000;
+
+type ApprovalOpts = {
+  onApprovalNeeded?: () => void;
+  sleep?: (ms: number) => Promise<void>;
+};
+
+async function withApproval(
+  ctx: SessionCtx,
+  a: ApprovalOpts & { device: string },
+  clientSecretKey: string,
+  attempt: (challengeId?: string) => Promise<LoginResult>,
+): Promise<LoginResult> {
+  const r = await attempt();
+  if (r.kind !== 'deviceApprovalRequired' || !r.challengeId) return r;
+  const challengeId = r.challengeId;
+  const sleep = a.sleep ?? ((ms: number) => new Promise<void>((res) => setTimeout(res, ms)));
+  a.onApprovalNeeded?.();
+  let status: 'approved' | 'pending' | 'refused' = 'pending';
+  for (
+    let waited = 0;
+    status === 'pending' && waited < APPROVAL_TIMEOUT_MS;
+    waited += APPROVAL_POLL_MS
+  ) {
+    await sleep(APPROVAL_POLL_MS);
+    status = await loginChallengeStatus(ctx, clientSecretKey, challengeId, a.device).catch(
+      () => 'pending' as const,
+    );
+  }
+  if (status !== 'approved')
+    return {
+      kind: 'error',
+      message:
+        status === 'pending'
+          ? 'Login approval timed out: approve it in the Wealthsimple app within 2 minutes'
+          : 'Login was not approved in the Wealthsimple app',
+    };
+  return attempt(challengeId);
+}
+
+async function passwordLogin(
+  ctx: SessionCtx,
+  a: Parameters<typeof addOrRelogin>[1],
+  clientSecretKey: string,
+): Promise<AddResult> {
+  const base = {
     email: a.email,
     password: a.password,
     otp: a.otp,
@@ -106,27 +178,85 @@ export async function addOrRelogin(
     device: a.device,
     rememberClaim: (await getSecret(ctx, a.connId, 'otpclaim')) ?? undefined,
     clientId: a.clientIdOverride,
-  });
+    clientSecretKey,
+  };
+  const r = await withApproval(ctx, a, clientSecretKey, (challengeId) =>
+    login(ctx, challengeId ? { ...base, otp: undefined, challengeId } : base),
+  );
   if (r.kind !== 'ok') return r;
+  return storeSession(ctx, a.connId, a.device, r, (rememberClaim) =>
+    a.otp && !a.remember
+      ? deleteSecret(ctx, a.connId, 'otpclaim')
+      : rememberClaim
+        ? setSecret(ctx, a.connId, 'otpclaim', rememberClaim)
+        : undefined,
+  );
+}
 
-  // Secrets are written only after the identity is known, so a failed add leaves nothing behind.
+// Secrets are written only after the identity is known, so a failed add leaves nothing behind.
+async function storeSession(
+  ctx: SessionCtx,
+  connId: string,
+  device: string,
+  r: TokenOk,
+  after?: (rememberClaim?: string) => Promise<void> | undefined,
+): Promise<AddResult> {
   let identityId: unknown;
-  await setSecret(ctx, a.connId, 'access', r.accessToken);
+  await setSecret(ctx, connId, 'access', r.accessToken);
   try {
-    identityId = (await tokenInfo(ctx, `ws.${a.connId}.access`)).json?.identity_canonical_id;
+    identityId = (await tokenInfo(ctx, secretKey(connId, 'access'))).json?.identity_canonical_id;
   } catch {
     identityId = undefined;
   } finally {
-    await deleteSecret(ctx, a.connId, 'access');
+    await deleteSecret(ctx, connId, 'access');
   }
   if (typeof identityId !== 'string')
     return { kind: 'error', message: 'Could not read the Wealthsimple identity' };
 
-  await setSecret(ctx, a.connId, 'refresh', r.refreshToken);
-  await setSecret(ctx, a.connId, 'device', a.device);
-  // An OTP login without the opt-in also drops a claim saved earlier.
-  if (a.otp && !a.remember) await deleteSecret(ctx, a.connId, 'otpclaim');
-  else if (r.rememberClaim) await setSecret(ctx, a.connId, 'otpclaim', r.rememberClaim);
-  await updateConnection(ctx, a.connId, { status: 'ok', lastError: undefined });
+  await setSecret(ctx, connId, 'refresh', r.refreshToken);
+  await setSecret(ctx, connId, 'device', device);
+  await after?.(r.rememberClaim);
+  await updateConnection(ctx, connId, { status: 'ok', lastError: undefined });
   return { kind: 'ok', identityId };
 }
+
+type PasskeyBase = { connId: string; device: string; clientIdOverride?: string };
+
+export type PasskeyStart =
+  | { kind: 'ok'; options: Record<string, unknown>; challengeKey: string }
+  | { kind: 'blocked' }
+  | { kind: 'error'; message: string; status?: number };
+
+export async function startPasskeyLogin(ctx: SessionCtx, a: PasskeyBase): Promise<PasskeyStart> {
+  const client = await clientCredentials(ctx, a.device, a.clientIdOverride);
+  if (client.kind !== 'ok') return client;
+  await setSecret(ctx, a.connId, 'client', client.token);
+  const r = await passkeyOptions(ctx, secretKey(a.connId, 'client'), a.device);
+  if (r.kind !== 'ok') await deleteSecret(ctx, a.connId, 'client');
+  return r;
+}
+
+export async function finishPasskeyLogin(
+  ctx: SessionCtx,
+  a: PasskeyBase & ApprovalOpts & { challengeKey: string; assertion: PasskeyAssertion },
+): Promise<AddResult> {
+  const clientSecretKey = secretKey(a.connId, 'client');
+  try {
+    const r = await withApproval(ctx, a, clientSecretKey, (challengeId) =>
+      passkeyLogin(ctx, {
+        challengeKey: a.challengeKey,
+        assertion: a.assertion,
+        device: a.device,
+        clientId: a.clientIdOverride,
+        challengeId,
+      }),
+    );
+    if (r.kind !== 'ok') return r;
+    return await storeSession(ctx, a.connId, a.device, r);
+  } finally {
+    await deleteSecret(ctx, a.connId, 'client');
+  }
+}
+
+export const cancelPasskeyLogin = (ctx: SessionCtx, connId: string) =>
+  deleteSecret(ctx, connId, 'client');

@@ -1,5 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { gql, login, refresh } from './client';
+import {
+  gql,
+  login,
+  parsePasskeyAssertion,
+  passkeyLogin,
+  passkeyOptions,
+  passkeySnippet,
+  refresh,
+} from './client';
 import { ApiChangedError, BlockedError, UnauthenticatedError } from './errors';
 import { drive, fakeCtx, json } from './test-helpers';
 
@@ -52,8 +60,13 @@ describe('login result kinds', () => {
     ],
     [
       'plain error',
+      json({ error: 'invalid_request', error_description: 'Bad request' }, 400),
+      { kind: 'error', message: 'Bad request', status: 400 },
+    ],
+    [
+      'bare invalid_grant points to passkey login',
       json({ error: 'invalid_grant', error_description: 'Wrong email or password' }, 401),
-      { kind: 'error', message: 'Wrong email or password', status: 401 },
+      { kind: 'error', status: 401, message: expect.stringMatching(/passkey/) },
     ],
   ];
   it.each(cases)('%s', async (_n, res, expected, extra) => {
@@ -100,6 +113,12 @@ describe('login result kinds', () => {
     const h = request.mock.calls[0][0].headers;
     expect(h['x-wealthsimple-otp']).toBeUndefined();
     expect(h['x-wealthsimple-otp-claim']).toBeUndefined();
+  });
+
+  it('removes spaces from the code', async () => {
+    const { ctx, request } = fakeCtx(() => json(ok));
+    await login(ctx, { ...args, otp: ' 071 886 ' });
+    expect(request.mock.calls[0][0].headers['x-wealthsimple-otp']).toBe('071886');
   });
 });
 
@@ -203,5 +222,84 @@ describe('gql', () => {
     await expect(drive(call(a.ctx))).rejects.toThrow('Wealthsimple API changed — update the addon');
     const b = fakeCtx(() => json({ nothing: true }));
     await expect(drive(call(b.ctx))).rejects.toBeInstanceOf(ApiChangedError);
+  });
+});
+
+describe('passkey', () => {
+  const assertion = {
+    type: 'public-key' as const,
+    id: 'cred-1',
+    rawId: 'cred-1',
+    response: { authenticatorData: 'ad', clientDataJSON: 'cd', signature: 'sig' },
+  };
+  const tokens = { ...ok, token_type: 'Bearer', scope: 'invest.read trade.read tax.read' };
+
+  it('asks for the challenge with the client token', async () => {
+    const { ctx, request } = fakeCtx(() =>
+      json({ options: { challenge: 'abc', rpId: 'wealthsimple.com' }, challenge_key: 'key-1' }),
+    );
+    expect(await passkeyOptions(ctx, 'ws.c.client', 'dev-1')).toEqual({
+      kind: 'ok',
+      options: { challenge: 'abc', rpId: 'wealthsimple.com' },
+      challengeKey: 'key-1',
+    });
+    const req = request.mock.calls[0][0];
+    expect(req.method).toBe('POST');
+    expect(req.url).toBe(
+      'https://api.production.wealthsimple.com/v1/webauthn/authentication/options',
+    );
+    expect(req.auth).toEqual({ type: 'bearer', secretKey: 'ws.c.client' });
+    expect(req.headers['x-ws-device-id']).toBe('dev-1');
+  });
+
+  it('rejects a challenge without options or key', async () => {
+    const { ctx } = fakeCtx(() => json({ options: {}, challenge_key: 'key-1' }));
+    expect((await passkeyOptions(ctx, 'ws.c.client', 'dev-1')).kind).toBe('error');
+  });
+
+  it('accepts only a complete public-key assertion', () => {
+    expect(parsePasskeyAssertion(` ${JSON.stringify(assertion)}\n`)).toEqual(assertion);
+    expect(parsePasskeyAssertion('not json')).toBeUndefined();
+    expect(parsePasskeyAssertion(JSON.stringify({ ...assertion, type: 'other' }))).toBeUndefined();
+    expect(
+      parsePasskeyAssertion(
+        JSON.stringify({ ...assertion, response: { ...assertion.response, signature: '' } }),
+      ),
+    ).toBeUndefined();
+  });
+
+  it('sends the webauthn grant with the read-only scope and no bearer', async () => {
+    const { ctx, request } = fakeCtx(() => json(tokens));
+    const r = await passkeyLogin(ctx, { challengeKey: 'key-1', assertion, device: 'dev-1' });
+    expect(r).toMatchObject({ kind: 'ok', accessToken: 'at-secret', refreshToken: 'rt-secret' });
+    const req = request.mock.calls[0][0];
+    expect(req.auth).toBeUndefined();
+    expect(req.headers['x-ws-profile']).toBe('undefined');
+    expect(JSON.parse(req.body)).toEqual({
+      grant_type: 'webauthn',
+      challenge_key: 'key-1',
+      webauthn_credential: assertion,
+      skip_provision: true,
+      redirect_uri: 'https://my.wealthsimple.com/app/login',
+      scope: 'invest.read trade.read tax.read',
+      client_id: '4da53ac2b03225bed1550eba8e4611e086c7b905a3855e6ed12ea08c246758fa',
+    });
+  });
+
+  it('refuses tokens with more than read-only access or no bearer type', async () => {
+    const wide = fakeCtx(() => json({ ...tokens, scope: 'invest.read invest.write' }));
+    expect(
+      await passkeyLogin(wide.ctx, { challengeKey: 'k', assertion, device: 'dev-1' }),
+    ).toMatchObject({ kind: 'error', message: expect.stringMatching(/read-only/) });
+    const untyped = fakeCtx(() => json(ok));
+    expect(
+      (await passkeyLogin(untyped.ctx, { challengeKey: 'k', assertion, device: 'dev-1' })).kind,
+    ).toBe('error');
+  });
+
+  it('builds a snippet that only runs on the Wealthsimple origin', () => {
+    const s = passkeySnippet({ challenge: 'abc' });
+    expect(s).toContain("location.origin !== 'https://my.wealthsimple.com'");
+    expect(s).toContain(JSON.stringify(JSON.stringify({ challenge: 'abc' })));
   });
 });

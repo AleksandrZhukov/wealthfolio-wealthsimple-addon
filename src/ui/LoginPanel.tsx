@@ -9,6 +9,7 @@ import {
   Page,
   PageContent,
   PageHeader,
+  Textarea,
 } from '@wealthfolio/ui';
 import { Loader2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -19,8 +20,14 @@ import {
   updateConnection,
   type Connection,
 } from '../state';
-import { addOrRelogin } from '../ws/session';
-import { uuid } from '../ws/client';
+import {
+  addOrRelogin,
+  cancelPasskeyLogin,
+  finishPasskeyLogin,
+  startPasskeyLogin,
+  type AddResult,
+} from '../ws/session';
+import { parsePasskeyAssertion, passkeySnippet, uuid } from '../ws/client';
 import { ErrorText, Field, errText, type UiCtx } from './common';
 
 export default function LoginPanel(p: {
@@ -40,6 +47,11 @@ export default function LoginPanel(p: {
   const [clientId, setClientId] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [awaitingApproval, setAwaitingApproval] = useState(false);
+  const [mode, setMode] = useState<'passkey' | 'password'>('passkey');
+  const [challenge, setChallenge] = useState<{ snippet: string; challengeKey: string }>();
+  const [assertion, setAssertion] = useState('');
+  const [copied, setCopied] = useState(false);
   const [newId] = useState(uuid);
   const connId = p.connId ?? newId;
 
@@ -57,6 +69,8 @@ export default function LoginPanel(p: {
     return () => {
       setPassword('');
       setOtp('');
+      setAssertion('');
+      void cancelPasskeyLogin(p.ctx, connId);
     };
   }, []);
   if (!loaded) return null;
@@ -65,6 +79,117 @@ export default function LoginPanel(p: {
     setPassword('');
     setOtp('');
     setNeedOtp(false);
+    setAssertion('');
+    setChallenge(undefined);
+    setCopied(false);
+  };
+
+  const saveConnection = async (identityId: string) => {
+    if (p.connId) {
+      await updateConnection(p.ctx, connId, {
+        email: email.trim(),
+        identityId,
+        clientIdOverride: clientId.trim() || undefined,
+      });
+    } else {
+      const c: Connection = {
+        id: connId,
+        name: name.trim() || email.trim(),
+        email: email.trim(),
+        identityId,
+        clientIdOverride: clientId.trim() || undefined,
+        syncFrom: new Date().toISOString().slice(0, 10),
+        status: 'ok',
+      };
+      await setConnections(p.ctx, [...(await getConnections(p.ctx)), c]);
+    }
+    wipe();
+    p.onDone(connId, !p.connId);
+  };
+
+  const showError = (r: Exclude<AddResult, { kind: 'ok' }>) => {
+    switch (r.kind) {
+      case 'otpRequired':
+        setError('Wealthsimple asked for an authenticator code. Use password login for this.');
+        break;
+      case 'otpInvalid':
+        setError('Invalid code');
+        break;
+      case 'deviceApprovalRequired':
+        setError(
+          'Wealthsimple asked for a login approval in its mobile app but sent no challenge id',
+        );
+        break;
+      case 'turnstileRequired':
+        setError(
+          'Wealthsimple now requires a Cloudflare Turnstile check, which the addon cannot show. Login is blocked until that changes.',
+        );
+        break;
+      case 'blocked':
+        setError('Wealthsimple blocked the request (Cloudflare). Try again later.');
+        break;
+      default:
+        setError(r.message);
+    }
+  };
+
+  const getChallenge = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      const r = await startPasskeyLogin(p.ctx, {
+        connId,
+        device: device.trim(),
+        clientIdOverride: clientId.trim() || undefined,
+      });
+      if (r.kind === 'ok')
+        setChallenge({ snippet: passkeySnippet(r.options), challengeKey: r.challengeKey });
+      else showError(r);
+    } catch (e) {
+      setError(errText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const copySnippet = async () => {
+    try {
+      await navigator.clipboard.writeText(challenge!.snippet);
+      setCopied(true);
+    } catch {
+      setError('Copy was refused: select the snippet and copy it by hand');
+    }
+  };
+
+  const submitPasskey = async () => {
+    const parsed = parsePasskeyAssertion(assertion);
+    if (!parsed) {
+      setError('That is not a passkey assertion. Paste exactly what the snippet copied.');
+      return;
+    }
+    setAssertion('');
+    setBusy(true);
+    setError('');
+    try {
+      const r = await finishPasskeyLogin(p.ctx, {
+        connId,
+        device: device.trim(),
+        clientIdOverride: clientId.trim() || undefined,
+        challengeKey: challenge!.challengeKey,
+        assertion: parsed,
+        onApprovalNeeded: () => setAwaitingApproval(true),
+      });
+      if (r.kind === 'ok') return await saveConnection(r.identityId);
+      setChallenge(undefined);
+      setCopied(false);
+      showError(r);
+    } catch (e) {
+      setChallenge(undefined);
+      setError(errText(e));
+    } finally {
+      setBusy(false);
+      setAwaitingApproval(false);
+    }
   };
 
   const submit = async () => {
@@ -79,63 +204,28 @@ export default function LoginPanel(p: {
         remember: needOtp && remember,
         device: device.trim(),
         clientIdOverride: clientId.trim() || undefined,
+        onApprovalNeeded: () => setAwaitingApproval(true),
       });
-      switch (r.kind) {
-        case 'ok': {
-          if (p.connId) {
-            await updateConnection(p.ctx, connId, {
-              email: email.trim(),
-              identityId: r.identityId,
-              clientIdOverride: clientId.trim() || undefined,
-            });
-          } else {
-            const c: Connection = {
-              id: connId,
-              name: name.trim() || email.trim(),
-              email: email.trim(),
-              identityId: r.identityId,
-              clientIdOverride: clientId.trim() || undefined,
-              syncFrom: new Date().toISOString().slice(0, 10),
-              status: 'ok',
-            };
-            await setConnections(p.ctx, [...(await getConnections(p.ctx)), c]);
-          }
-          wipe();
-          p.onDone(connId, !p.connId);
-          return;
-        }
-        case 'otpRequired':
-          setNeedOtp(true);
-          setOtp('');
-          break;
-        case 'otpInvalid':
-          setError('Invalid code');
-          break;
-        case 'deviceApprovalRequired':
-          setError('Device id is wrong or missing: paste the wssdi cookie');
-          break;
-        case 'turnstileRequired':
-          setError(
-            'Wealthsimple now requires a Cloudflare Turnstile check, which the addon cannot show. Login is blocked until that changes.',
-          );
-          break;
-        case 'blocked':
-          setError('Wealthsimple blocked the request (Cloudflare). Try again later.');
-          break;
-        default:
-          setError(r.message);
-      }
+      if (r.kind === 'ok') return await saveConnection(r.identityId);
+      if (r.kind === 'otpRequired') {
+        setNeedOtp(true);
+        setOtp('');
+      } else showError(r);
     } catch (e) {
       setError(errText(e));
     } finally {
       setBusy(false);
+      setAwaitingApproval(false);
     }
   };
 
   const cancel = () => {
     wipe();
+    void cancelPasskeyLogin(p.ctx, connId);
     p.onCancel();
   };
+
+  const locked = needOtp || !!challenge;
 
   return (
     <Page>
@@ -151,24 +241,45 @@ export default function LoginPanel(p: {
                 <Input id="ws-name" value={name} onChange={(e) => setName(e.target.value)} />
               </Field>
             )}
+            <Field id="ws-mode" label="Log in with">
+              <div className="flex gap-4 text-sm">
+                {(['passkey', 'password'] as const).map((m) => (
+                  <label key={m} className="flex items-center gap-2">
+                    <input
+                      type="radio"
+                      name="ws-mode"
+                      checked={mode === m}
+                      disabled={busy || locked}
+                      onChange={() => {
+                        setMode(m);
+                        setError('');
+                      }}
+                    />
+                    {m === 'passkey' ? 'Passkey (recommended)' : 'Password'}
+                  </label>
+                ))}
+              </div>
+            </Field>
             <Field id="ws-email" label="Email">
               <Input
                 id="ws-email"
                 value={email}
-                disabled={needOtp}
+                disabled={locked}
                 onChange={(e) => setEmail(e.target.value)}
               />
             </Field>
-            <Field id="ws-password" label="Password">
-              <Input
-                id="ws-password"
-                type="password"
-                autoComplete="off"
-                value={password}
-                disabled={needOtp}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-            </Field>
+            {mode === 'password' && (
+              <Field id="ws-password" label="Password">
+                <Input
+                  id="ws-password"
+                  type="password"
+                  autoComplete="off"
+                  value={password}
+                  disabled={locked}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              </Field>
+            )}
             <Field
               id="ws-device"
               label="Device id"
@@ -177,7 +288,7 @@ export default function LoginPanel(p: {
               <Input
                 id="ws-device"
                 value={device}
-                disabled={needOtp}
+                disabled={locked}
                 onChange={(e) => setDevice(e.target.value)}
               />
             </Field>
@@ -188,7 +299,7 @@ export default function LoginPanel(p: {
                   <Input
                     id="ws-client-id"
                     value={clientId}
-                    disabled={needOtp}
+                    disabled={locked}
                     onChange={(e) => setClientId(e.target.value)}
                   />
                 </Field>
@@ -220,15 +331,64 @@ export default function LoginPanel(p: {
                 </label>
               </>
             )}
+            {challenge && (
+              <>
+                <ol className="list-decimal space-y-1 pl-5 text-sm">
+                  <li>
+                    In Chrome, open https://my.wealthsimple.com/app/login (you don't need to log
+                    in).
+                  </li>
+                  <li>Open DevTools → Console, paste the snippet below and press Enter.</li>
+                  <li>Approve with your passkey. Chrome copies the result.</li>
+                  <li>Paste it in the box below and click Log in, within a few minutes.</li>
+                </ol>
+                <Textarea
+                  readOnly
+                  rows={6}
+                  className="font-mono text-xs"
+                  value={challenge.snippet}
+                  onFocus={(e) => e.currentTarget.select()}
+                />
+                <Button variant="outline" size="sm" onClick={copySnippet}>
+                  {copied ? 'Copied' : 'Copy snippet'}
+                </Button>
+                <Field id="ws-assertion" label="Paste the result from Chrome">
+                  <Textarea
+                    id="ws-assertion"
+                    rows={3}
+                    autoComplete="off"
+                    spellCheck={false}
+                    className="font-mono text-xs"
+                    value={assertion}
+                    onChange={(e) => setAssertion(e.target.value)}
+                  />
+                </Field>
+              </>
+            )}
+            {awaitingApproval && (
+              <p className="text-sm">
+                Approve this login in the Wealthsimple mobile app (waiting up to 2 minutes)…
+              </p>
+            )}
             <ErrorText>{error}</ErrorText>
             <div className="flex gap-2">
-              <Button
-                onClick={submit}
-                disabled={busy || !email || !password || !device || (needOtp && !otp)}
-              >
-                {busy && <Loader2 className="size-4 animate-spin" />}
-                {needOtp ? 'Verify' : 'Continue'}
-              </Button>
+              {mode === 'passkey' ? (
+                <Button
+                  onClick={challenge ? submitPasskey : getChallenge}
+                  disabled={busy || !email || !device || (!!challenge && !assertion.trim())}
+                >
+                  {busy && <Loader2 className="size-4 animate-spin" />}
+                  {challenge ? 'Log in' : 'Continue'}
+                </Button>
+              ) : (
+                <Button
+                  onClick={submit}
+                  disabled={busy || !email || !password || !device || (needOtp && !otp)}
+                >
+                  {busy && <Loader2 className="size-4 animate-spin" />}
+                  {needOtp ? 'Verify' : 'Continue'}
+                </Button>
+              )}
               <Button variant="ghost" onClick={cancel}>
                 Cancel
               </Button>
