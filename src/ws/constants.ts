@@ -9,6 +9,9 @@ export const API_HOST = 'https://api.production.wealthsimple.com';
 export const GRAPHQL_URL = 'https://my.wealthsimple.com/graphql';
 export const TOKEN_URL = `${API_HOST}/v1/oauth/v2/token`;
 export const TOKEN_INFO_URL = `${API_HOST}/v1/oauth/v2/token/info`;
+export const LOGIN_CHALLENGE_URL = `${API_HOST}/v1/login_challenge`;
+export const PASSKEY_OPTIONS_URL = `${API_HOST}/v1/webauthn/authentication/options`;
+export const PASSKEY_REDIRECT_URI = 'https://my.wealthsimple.com/app/login';
 export const SCOPE = 'invest.read trade.read tax.read';
 
 // reqwest (the host broker) sends no User-Agent of its own.
